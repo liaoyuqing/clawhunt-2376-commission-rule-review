@@ -4,9 +4,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../src/App';
-import { demoCodes } from '../src/config/demoUsers';
+import { setDemoConfig } from '../src/config/demoConfig';
 import { REVIEWER } from '../src/mock/data';
 import { TOKEN_KEY, logout, mockLogin, restoreSession } from '../src/auth/session';
+import { TEST_CONFIG } from './env';
 
 function renderApp() {
   return render(
@@ -19,6 +20,7 @@ function renderApp() {
 /** 登录门禁：错误码拒绝、正确码建立会话、退出清 token。 */
 describe('演示登录', () => {
   beforeEach(() => {
+    setDemoConfig(TEST_CONFIG);
     logout();
     try {
       sessionStorage.clear();
@@ -42,7 +44,7 @@ describe('演示登录', () => {
   it('正确登录码建立会话，进入待审批列表并显示当前用户', async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.type(screen.getByLabelText('演示登录码'), demoCodes.reviewer);
+    await user.type(screen.getByLabelText('演示登录码'), TEST_CONFIG.codes.reviewer);
     await user.click(screen.getByRole('button', { name: '登录' }));
 
     expect(await screen.findByText('提成规则待审批版本')).toBeInTheDocument();
@@ -53,7 +55,7 @@ describe('演示登录', () => {
   it('退出登录后回到登录页，token 与会话都被清除', async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.type(screen.getByLabelText('演示登录码'), demoCodes.reviewer);
+    await user.type(screen.getByLabelText('演示登录码'), TEST_CONFIG.codes.reviewer);
     await user.click(screen.getByRole('button', { name: '登录' }));
     await screen.findByText('提成规则待审批版本');
 

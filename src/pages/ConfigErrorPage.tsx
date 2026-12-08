@@ -1,8 +1,5 @@
-import { readConfigError } from '../config/demoUsers';
-
 /** 配置缺失页：不渲染登录表单，也不渲染任何业务界面。 */
-export function ConfigErrorPage() {
-  const message = readConfigError();
+export function ConfigErrorPage({ message }: { message: string }) {
   return (
     <main className="config-error-page" data-role="config-error">
       <div className="config-error-card">
@@ -11,7 +8,7 @@ export function ConfigErrorPage() {
           {message}
         </p>
         <p className="config-error-hint">
-          请按 .env.example 配置全部 VITE_DEMO_* 变量后重启开发服务器。
+          请检查部署目录下的 public/demo-config.json 是否存在、字段是否完整，然后刷新页面。
         </p>
       </div>
     </main>

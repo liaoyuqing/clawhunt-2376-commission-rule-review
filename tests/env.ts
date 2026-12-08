@@ -1,21 +1,34 @@
 import { vi } from 'vitest';
+import type { DemoConfig } from '../src/config/demoConfig';
+import { setDemoConfig } from '../src/config/demoConfig';
 
 /**
- * 测试环境变量：在测试文件加载前注入，保证 src/config/demoUsers.ts
- * 能读到完整配置；测试断言使用这些注入值，不依赖 .env 文件。
+ * 测试用的运行期配置：测试不读 import.meta.env，而是用 fetch mock 返回同一份 JSON。
+ * 页面级用例直接调用 setDemoConfig 注入内存配置，登录码由 TEST_CONFIG.codes 提供。
  */
-export const TEST_ENV = {
-  VITE_DEMO_SUBMITTER_ID: 'demo-sub-001',
-  VITE_DEMO_SUBMITTER_NAME: '演示提交人A',
-  VITE_DEMO_REVIEWER_ID: 'demo-rev-001',
-  VITE_DEMO_REVIEWER_NAME: '演示审核人B',
-  VITE_DEMO_OTHER_ID: 'demo-oth-001',
-  VITE_DEMO_OTHER_NAME: '演示其他审批人C',
-  VITE_DEMO_CODE_SUBMITTER: 'test-code-sub',
-  VITE_DEMO_CODE_REVIEWER: 'test-code-rev',
-  VITE_DEMO_CODE_OTHER: 'test-code-oth',
-} as const;
+export const TEST_CONFIG: DemoConfig = {
+  users: {
+    submitter: { id: 'demo-sub-001', name: '演示提交人A' },
+    reviewer: { id: 'demo-rev-001', name: '演示审核人B' },
+    other: { id: 'demo-oth-001', name: '演示其他审批人C' },
+  },
+  codes: {
+    submitter: 'test-code-sub',
+    reviewer: 'test-code-rev',
+    other: 'test-code-oth',
+  },
+};
 
-for (const [key, value] of Object.entries(TEST_ENV)) {
-  vi.stubEnv(key, value);
+/** 让 fetch 返回给定的配置对象；demo-config 用例可传缺字段的对象。 */
+export function stubConfigFetch(config: unknown = TEST_CONFIG) {
+  const mock = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => config,
+  }));
+  vi.stubGlobal('fetch', mock);
+  return mock;
 }
+
+stubConfigFetch();
+setDemoConfig(TEST_CONFIG);

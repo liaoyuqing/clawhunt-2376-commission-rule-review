@@ -22,7 +22,7 @@ describe('提交人与非提交人（AC3）', () => {
     expect(PENDING_VERSION.submitted_by.id).not.toBe(PENDING_VERSION.reviewer?.id);
   });
 
-  it('提交人码登录：当前用户是李哲，只有「撤回提交」，批准与驳回在 DOM 中不存在', async () => {
+  it('提交人码登录：当前用户是提交人，只有「撤回提交」，批准与驳回在 DOM 中不存在', async () => {
     renderAs('submitter', '/commission/rules/versions/ver-003/review');
     expect(await screen.findByRole('button', { name: '撤回提交' })).toBeInTheDocument();
     expect(document.querySelector('[data-role="current-user"]')?.textContent).toBe(SUBMITTER.name);

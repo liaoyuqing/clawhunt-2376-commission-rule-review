@@ -6,16 +6,14 @@ import { LoginPage } from './pages/LoginPage';
 import { ConfigErrorPage } from './pages/ConfigErrorPage';
 import { SessionContext } from './session';
 import { logout, restoreSession } from './auth/session';
-import { readConfigError } from './config/demoUsers';
 import type { CurrentUser } from './types';
 
-/** 应用路由：待审批列表页与版本审批详情页；入口先校验配置与登录会话。 */
-export function App() {
+/** 应用路由：待审批列表页与版本审批详情页；入口先判运行期配置与登录会话。 */
+export function App({ configError = '' }: { configError?: string }) {
   const [user, setUser] = useState<CurrentUser | null>(() => restoreSession());
 
-  // 每次渲染都重新读环境变量，保证缺少配置时不会退回任何默认身份。
-  if (readConfigError() !== '') {
-    return <ConfigErrorPage />;
+  if (configError !== '') {
+    return <ConfigErrorPage message={configError} />;
   }
 
   if (!user) {

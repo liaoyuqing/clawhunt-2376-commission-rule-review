@@ -1,11 +1,11 @@
 import type { CurrentUser } from '../types';
-import { demoCodes } from '../config/demoUsers';
+import { getDemoConfig, type DemoRole } from '../config/demoConfig';
 import { OTHER_APPROVER, REVIEWER, SUBMITTER } from '../mock/data';
 
 /**
  * mock 登录服务。
  *
- * 登录码只从 VITE_DEMO_CODE_* 读取；登录成功后签发一个随机会话 token，
+ * 登录码只从运行期 demo-config.json 读取；登录成功后签发一个随机会话 token，
  * token 只保存到 sessionStorage，用户身份保存在本模块的内存会话表里。
  * resolveSession(token) 只查内存表，不解析 token、不从 URL / localStorage 取身份。
  *
@@ -15,14 +15,14 @@ import { OTHER_APPROVER, REVIEWER, SUBMITTER } from '../mock/data';
 
 const TOKEN_KEY = 'clawhunt.demo.session.token';
 
-/** token → 用户 id 的内存会话表；刷新页面后内存清空，需要重新登录（mock 行为）。 */
-const sessions = new Map<string, string>();
+/** token → 角色 的内存会话表；刷新页面后内存清空，需要重新登录（mock 行为）。 */
+const sessions = new Map<string, DemoRole>();
 
-const usersById = new Map<string, CurrentUser>([
-  [SUBMITTER.id, SUBMITTER],
-  [REVIEWER.id, REVIEWER],
-  [OTHER_APPROVER.id, OTHER_APPROVER],
-]);
+const usersByRole: Record<DemoRole, CurrentUser> = {
+  submitter: SUBMITTER,
+  reviewer: REVIEWER,
+  other: OTHER_APPROVER,
+};
 
 export type LoginResult =
   | { ok: true; user: CurrentUser; token: string }
@@ -55,16 +55,17 @@ function readToken(): string | null {
 /** 用演示登录码登录；码错误只返回统一错误，不泄露哪个码接近正确。 */
 export function mockLogin(rawCode: string): LoginResult {
   const code = rawCode.trim();
-  if (code === '') return { ok: false, error: '登录码无效' };
+  const codes = getDemoConfig()?.codes;
+  if (code === '' || !codes) return { ok: false, error: '登录码无效' };
 
-  let user: CurrentUser | undefined;
-  if (code === demoCodes.submitter) user = SUBMITTER;
-  else if (code === demoCodes.reviewer) user = REVIEWER;
-  else if (code === demoCodes.other) user = OTHER_APPROVER;
-  if (!user) return { ok: false, error: '登录码无效' };
+  const role = (Object.keys(codes) as DemoRole[]).find(
+    (candidate) => codes[candidate] === code,
+  );
+  if (!role) return { ok: false, error: '登录码无效' };
 
+  const user = usersByRole[role];
   const token = newToken();
-  sessions.set(token, user.id);
+  sessions.set(token, role);
   writeToken(token);
   return { ok: true, user, token };
 }
@@ -72,9 +73,9 @@ export function mockLogin(rawCode: string): LoginResult {
 /** 用 token 查内存会话表；查不到返回 null。 */
 export function resolveSession(token: string | null): CurrentUser | null {
   if (!token) return null;
-  const userId = sessions.get(token);
-  if (!userId) return null;
-  return usersById.get(userId) ?? null;
+  const role = sessions.get(token);
+  if (!role) return null;
+  return usersByRole[role] ?? null;
 }
 
 /** 从 sessionStorage 取 token 并恢复会话；刷新后内存表为空则返回 null。 */

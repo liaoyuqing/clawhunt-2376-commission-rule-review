@@ -7,7 +7,11 @@ import type {
   RuleVersion,
 } from '../types';
 import { countDiff, diffRules } from '../utils/diff-rules';
-import { demoOther, demoReviewer, demoSubmitter } from '../config/demoUsers';
+import { runtimeUser } from '../config/demoConfig';
+
+const demoSubmitter = runtimeUser('submitter');
+const demoReviewer = runtimeUser('reviewer');
+const demoOther = runtimeUser('other');
 
 /**
  * 全部为虚构测试数据：不含任何真实企业、人员或客户信息。
@@ -227,8 +231,8 @@ export const PENDING_VERSIONS: RuleVersion[] = [
 ];
 
 /*
- * 登录身份全部来自环境变量（src/config/demoUsers.ts 读取 VITE_DEMO_*），
- * 本文件不再出现任何硬编码的用户 id / 姓名。
+ * 登录身份全部来自运行期 public/demo-config.json（src/config/demoConfig.ts 读取），
+ * 本文件不出现任何硬编码的用户 id / 姓名；属性为惰性 getter，启动加载配置后再取值。
  */
 
 /** 本单审核人（默认登录身份，有 commission.rule.approve）。 */

@@ -1,0 +1,12 @@
+{
+  "users": {
+    "submitter": { "id": "DEMO-SUBMITTER", "name": "李哲" },
+    "reviewer": { "id": "DEMO-REVIEWER", "name": "王磊" },
+    "other": { "id": "DEMO-OTHER", "name": "陈可" }
+  },
+  "codes": {
+    "submitter": "DEMO-SUB-2376",
+    "reviewer": "DEMO-REV-2376",
+    "other": "DEMO-OTH-2376"
+  }
+}

@@ -38,47 +38,29 @@ const BASE = 'http://' + LOOPBACK + ':' + PORT;
 const OUT_DIR = path.resolve(ROOT, arg('out', 'evidence'));
 const LOG_DIR = path.resolve(ROOT, 'docs/checks');
 
-/** 读取 .env（只用于本地截图；变量值不打印、不写进任何证据文件）。 */
-async function loadDotEnv() {
-  try {
-    const text = await fs.readFile(path.join(ROOT, '.env'), 'utf8');
-    const out = {};
-    for (const line of text.split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
-      if (!m) continue;
-      let value = m[2];
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1);
-      }
-      out[m[1]] = value;
-    }
-    return out;
-  } catch {
-    return {};
-  }
+/** 读取运行期演示配置（截图脚本只用于本地重出证据，值不打印、不写进证据文件）。 */
+async function loadDemoConfigFile() {
+  const text = await fs.readFile(path.join(ROOT, 'public/demo-config.json'), 'utf8');
+  return JSON.parse(text);
 }
 
-const FILE_ENV = await loadDotEnv();
-const env = (key) => (process.env[key] ?? FILE_ENV[key] ?? '').trim();
+const RUNTIME_CONFIG = await loadDemoConfigFile();
 
 const DEMO_CODES = {
-  submitter: env('VITE_DEMO_CODE_SUBMITTER'),
-  reviewer: env('VITE_DEMO_CODE_REVIEWER'),
-  other: env('VITE_DEMO_CODE_OTHER'),
+  submitter: RUNTIME_CONFIG.codes.submitter,
+  reviewer: RUNTIME_CONFIG.codes.reviewer,
+  other: RUNTIME_CONFIG.codes.other,
 };
 
 const DEMO_NAMES = {
-  submitter: env('VITE_DEMO_SUBMITTER_NAME'),
-  reviewer: env('VITE_DEMO_REVIEWER_NAME'),
-  other: env('VITE_DEMO_OTHER_NAME'),
+  submitter: RUNTIME_CONFIG.users.submitter.name,
+  reviewer: RUNTIME_CONFIG.users.reviewer.name,
+  other: RUNTIME_CONFIG.users.other.name,
 };
 
 for (const key of Object.keys(DEMO_CODES)) {
   if (!DEMO_CODES[key] || !DEMO_NAMES[key]) {
-    throw new Error('缺少 .env 中的 VITE_DEMO_CODE_* / VITE_DEMO_*_NAME，无法按登录码截图');
+    throw new Error('public/demo-config.json 缺少 users/codes，无法按登录码截图');
   }
 }
 
