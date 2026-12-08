@@ -1,0 +1,251 @@
+# 提成规则版本对比与审批页（会员空间平台 · 工作台）
+
+ClawHunt 订单 #2376 —— 【S6-COMM-018】会员空间平台 · 工作台提成规则版本对比与审批页。
+
+本仓库交付两个页面：
+
+| 路由 | 页面 | 说明 |
+| --- | --- | --- |
+| `/commission/approvals` | 待审批列表页 | 列出全部待审批版本、提交人与提交时间，按提交时间升序 |
+| `/commission/rules/versions/:vid/review` | 版本审批详情页 | 版本信息 + 与当前生效版本的差异视图 + 影响预估 + 批准/驳回/撤回 |
+
+## 1. 技术栈与依赖
+
+| 类别 | 选型 | 版本 |
+| --- | --- | --- |
+| 视图层 | React + TypeScript | React 18.3.1 / TypeScript 5.6.3 |
+| 构建 | Vite | 5.4.8 |
+| 路由 | react-router-dom | 6.26.2 |
+| 组件库 | TDesign React（样式与图标已引入；本页差异视图用自绘表格以保证差异配色可精确断言） | tdesign-react 1.10.3 / tdesign-icons-react 0.3.5 |
+| 组件测试 | Vitest + Testing Library | vitest 2.1.3 / @testing-library/react 16.0.1 / jsdom 25.0.1 |
+| 截图 | Playwright（playwright-core 1.65.2 + 本机 Chromium） | 真实渲染截取 |
+
+运行环境：Node.js 26.13.1、pnpm 11.28.5、Windows 11。
+
+**依赖装法（两种都行）**：
+
+```bash
+# 方式一：本工作区的共享依赖池（工程侧只留 junction，node_modules 落在共享池的同指纹桶里）
+node <skill>/scripts/deps-pool.mjs link . --apply
+
+# 方式二：普通 pnpm 安装（也能直接跑起来）
+pnpm install --node-linker=hoisted --dangerously-allow-all-builds
+```
+
+共享池方式下 `node_modules` 是指向共享目录的 junction，仓库里只保留 `package.json` 里的版本声明；
+用方式二装出来的 `node_modules` 同理不进仓库（见 `.gitignore`）。
+
+**外部依赖与权限**：无。本单不连接数据库、缓存或第三方服务；接口全部是本地 mock（`src/mock/api.ts`），不需要任何账号或密钥。
+
+## 2. 运行
+
+```bash
+# 开发服务器（监听本机回环地址 5188，绑定见 vite.config.ts 的 server.host）
+pnpm dev
+# 浏览器打开本机回环地址 5188 端口的 /commission/approvals
+
+# 类型检查
+pnpm typecheck
+
+# 单元 / 组件测试
+pnpm test
+
+# 生产构建
+pnpm build
+
+# 重新生成证据截图（会自己起 dev server，产物落到 evidence/ 与 docs/checks/）
+pnpm shots
+```
+
+页面支持用查询参数切换 mock 身份，便于核对三种视角：
+
+| 查询参数 | 身份 | 权限 |
+| --- | --- | --- |
+| 无（默认） | 示例审批员 | 有 `commission.rule.approve` |
+| `?as=submitter` | 示例提交员甲（= 版本提交人） | 只看得到「撤回」 |
+| `?as=viewer` | 示例只读用户 | 无审批权限，只读 |
+
+## 3. 逐条测试与预期输出
+
+共 9 个测试文件、26 条用例，全部用 Vitest + Testing Library。运行 `pnpm test` 的预期结尾输出：
+
+```
+ Test Files  9 passed (9)
+      Tests  26 passed (26)
+```
+
+逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
+
+| # | 测试文件 | 用例 | 断言要点 | 对应提案承诺 / AC |
+| --- | --- | --- | --- | --- |
+| 1 | `tests/approvals-list.test.tsx` | 按提交时间升序渲染全部待审批版本 | 表头 1 行 + 数据 3 行；提交时间列非降序；首行是 mock 里最早提交的 `示例会员服务费规则表 v2` | 提案「待审批列表按 submitted_at 升序」 |
+| 2 | `tests/approvals-list.test.tsx` | 列表项带提交人与提交时间，并给出变更条数 | 首行提交人 = 提交时间 = mock 数据，变更条数与 diff 统计一致 | 提案「表格列：版本号、规则表名、提交人、提交时间、变更条数、操作」 |
+| 3 | `tests/diff-groups.test.tsx` | 按 新增 → 删除 → 修改 → 仅调序 的顺序渲染四个分组 | `[data-diff-section]` 顺序断言为 added/removed/modified/reordered | 提案「分组顺序固定为 新增 → 删除 → 修改 → 仅调序」 |
+| 4 | `tests/diff-groups.test.tsx` | 每组显示条数徽标，空组整组不渲染 | 四组徽标依次为 1/1/2/1 条；清空删除与仅调序后这两组整组消失，且不存在「0 条」 | 提案「每组带条数徽标；某组为空则不渲染整组，不显示「0 条」」 |
+| 5 | `tests/diff-groups.test.tsx` | 新增行浅绿底、删除行浅红底并带标签 | 新增行 class 含 `diff-row-added`、标签文案「新增」；删除行 class 含 `diff-row-removed`、标签「删除」、名称有删除线样式 | 提案「新增行 整行浅绿底…删除行 整行浅红底…名称删除线」/ AC1 |
+| 6 | `tests/diff-groups.test.tsx` | 仅调序分组显示 旧序 → 新序 | 文本为「旧序 3 → 新序 2」 | 提案「显示 `旧序 {n} → 新序 {m}`」/ AC1 |
+| 7 | `tests/modified-compare.test.tsx` | 逐字段显示旧值 → 新值，旧值带删除线样式 | `base_rate` 旧值 300、新值 320；旧值元素 class 含 `diff-old`、新值 class 含 `diff-new` | 提案「修改行 单元格级对比，逐字段显示「旧值 → 新值」」/ AC1 |
+| 8 | `tests/modified-compare.test.tsx` | 字段为空时显示破折号而不是空白 | 新值为空时渲染「—」而不是空字符串 | 提案「字段为空时显示「—」而不是空白」 |
+| 9 | `tests/modified-compare.test.tsx` | 阶梯多出的一侧标「新增档位」 | 阶梯小表格中存在 `data-marker="新增档位"` 的行并显示标记文案 | 提案「阶梯与折扣系数用小表格两列对照…标「新增档位」」/ AC1 |
+| 10 | `tests/modified-compare.test.tsx` | alignTiers 按 from 对齐并标出新增档位 | 纯函数输出 `{from:200, oldRate:null, nextRate:300, marker:'新增档位'}` | 提案「阶梯按 from 对齐」 |
+| 11 | `tests/modified-compare.test.tsx` | alignDiscounts 一侧缺行时标「删除档位」 | 纯函数输出 `{from:50, oldFactor:0.9, nextFactor:null, marker:'删除档位'}` | 提案「一方缺行时该侧留空并标「新增档位」或「删除档位」」 |
+| 12 | `tests/reject-reason.test.tsx` | 未填原因时确认按钮 disabled，填写后可用 | 空文本域时「确认驳回」disabled；填 4 字仍 disabled；填到 5 字后 enabled | 提案「驳回：弹层内必须有原因…未填时确认按钮 disabled」/ AC2 |
+| 13 | `tests/reject-reason.test.tsx` | 未填原因直接点击确认时接口零调用 | 点击 disabled 按钮后 `mockState.actions` 长度为 0（接口零调用） | AC2 + 提案「组件测试：…断言确认按钮 disabled 且接口零调用」 |
+| 14 | `tests/reject-reason.test.tsx` | 填写 5 字后确认会调用驳回接口 | `actions` 长度 1，type=`reject`，reason=`阶梯档位不一致` | AC2 + 提案「5 字可提交」 |
+| 15 | `tests/submitter-view.test.tsx` | 不显示批准与驳回按钮，只显示撤回 | 查询「批准」「驳回」「确认批准」「确认驳回」均查不到；「撤回」存在 | AC3 + 提案「提交人本人查看时…批准与驳回都不渲染」 |
+| 16 | `tests/submitter-view.test.tsx` | 提交人本人视角的按钮区标记为 submitter 模式 | 操作区 `data-action-mode="submitter"` | AC3 |
+| 17 | `tests/permission.test.tsx` | 底部无操作按钮并提示无审批权限 | 提示「你当前无审批权限」存在；批准/驳回/撤回三个按钮都查不到 | 提案「无 `commission.rule.approve` 的被审批人只能查看」 |
+| 18 | `tests/approve-flow.test.tsx` | 未确认前不调用接口 | 点「批准」先弹二次确认；未确认时 `actions` 长度 0；点「取消」后仍为 0 | 提案「批准：二次确认弹窗…确认后才提交」 |
+| 19 | `tests/approve-flow.test.tsx` | 确认后调用批准接口，弹窗文案含生效日期 | 弹窗含「批准后将在 2026-12-15 自动生效」；确认后 `actions` 长度 1 且 type=`approve` | 提案「批准确认弹窗必须带生效日期」 |
+| 20 | `tests/impact-failure.test.tsx` | 显示可重试提示，批准按钮仍可点击 | 预估失败时显示「预估加载失败，可重试」；「批准」按钮 not disabled 且能打开确认弹窗 | 提案「失败显示「预估加载失败，可重试」但不阻塞审批操作」 |
+| 21 | `tests/impact-failure.test.tsx` | 点击重试后重新拉取成功 | 恢复后显示「仅为试算，不产生记录」，错误提示消失 | 提案「影响预估…加载失败可重试」 |
+| 22 | `tests/diff-rules.test.ts` | 产出新增 / 删除 / 修改 / 仅调序四类分组 | 新增=`r-005`；删除=`r-004`；修改=`r-001,r-002`；仅调序=`r-003`；合计 5 条 | 提案「`utils/diff-rules.ts` 兜底…这层也接受单测」 |
+| 23 | `tests/diff-rules.test.ts` | 修改行带旧值 → 新值，且调序附注只出现在修改行 | `base_rate` 300→320；`r-001` 无调序附注；`r-002` 附注「旧序 2 → 新序 3」 | 提案「字段有变又调了序的，仍算「修改」组，调序信息作为附注显示」 |
+| 24 | `tests/diff-rules.test.ts` | 阶梯与折扣系数以嵌套小表格行给出 | 阶梯含「新增档位」；折扣第二行 `{oldFactor:0.95, nextFactor:0.92}` | 提案「阶梯与折扣系数用小表格对比」 |
+| 25 | `tests/diff-rules.test.ts` | 分组顺序常量为 新增 → 删除 → 修改 → 仅调序 | 常量数组断言 | 提案分组顺序 |
+| 26 | `tests/diff-rules.test.ts` | 两版完全相同时产出空分组 | 相同输入产出 0 条差异 | 提案「先判断「字段值全等但 index 不同」再归入调序组」 |
+
+真实测试日志见 `logs/` 目录（`pnpm test` / `pnpm typecheck` / `pnpm build` 的原始输出，末尾带真实 EXIT）。
+
+> matcher 扩展由 `tests/setup.tsx` 直接 import 注册，不放在 `vitest.setup.ts` 的 `setupFiles` 里——
+> `setupFiles` 的相对路径在不同工作目录（工程根目录、嵌套的干净 clone）下会解析到工程外的同名文件。
+> 这样在任意目录干净 clone 后直接 `pnpm test` 都能跑通。
+
+## 4. 目录结构
+
+```
+src/
+  types.ts                  域模型（规则行、版本、差异、影响预估）
+  utils/diff-rules.ts       前端 diff 兜底实现（接口只给两版规则表时用）
+  utils/format.ts           金额/比例格式化（分 → 元、万分比 → 百分比）
+  mock/data.ts              虚构 mock 数据（当前生效版本 v2 / 待审批版本 v3 等）
+  mock/api.ts               接口桩（列表、详情、diff、预估、批准/驳回/撤回）
+  components/VersionHeader.tsx  版本信息区（规则表、版本号、生效日期、提交人、变更说明）
+  components/DiffView.tsx       差异视图主体（四类分组）
+  components/DiffGroups.tsx     四类分组内的行渲染（新增/删除/修改/仅调序）
+  components/ImpactPanel.tsx    右侧影响预估（三块数字 + 「仅为试算，不产生记录」）
+  components/ActionBar.tsx      底部操作（批准二次确认 / 驳回必填原因 / 撤回）
+  pages/ApprovalsPage.tsx       /commission/approvals
+  pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
+  session.tsx                   当前用户上下文（mock，对接 S2-IAM）
+tests/                       9 个测试文件、26 条用例（setup.tsx 同时注册 jest-dom matcher）
+scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本
+evidence/                     13 张截图
+docs/checks/ac-evidence.log    机器可读 AC 证据日志
+docs/checks/ac-evidence.json   同内容的 JSON 版
+logs/                         真实测试日志
+```
+
+## 5. 关键设计约定
+
+### 5.1 diff 结构约定
+
+后端接口如果直接给结构化 diff，字段名与 `src/types.ts` 的 `DiffResult` 一致：
+
+```json
+{
+  "added": [ { "id": "...", "name": "...", "base_rate": 320, "tiers": [], "discounts": [], "order_index": 4 } ],
+  "removed": [],
+  "modified": [
+    {
+      "id": "r-001",
+      "name": "示例招商·标准提成",
+      "business_line": "示例业务线 A",
+      "fields": [
+        { "key": "base_rate", "label": "基础计提比例", "old": 300, "next": 320, "kind": "scalar" },
+        { "key": "tiers", "label": "阶梯", "old": null, "next": null, "kind": "tiers",
+          "rows": [ { "from": 0, "oldRate": 300, "nextRate": 320, "marker": "" },
+                    { "from": 50000000, "oldRate": null, "nextRate": 450, "marker": "新增档位" } ] }
+      ],
+      "orderNote": "旧序 2 → 新序 3"
+    }
+  ],
+  "reordered": [ { "id": "r-003", "name": "...", "old_index": 3, "new_index": 2 } ]
+}
+```
+
+如果接口只给两版完整规则表，前端用 `src/utils/diff-rules.ts` 兜底算出同样的结构，页面渲染逻辑不变。
+
+### 5.2 嵌套字段匹配规则
+
+- 阶梯 `tiers`：按 `from` 对齐，一侧缺行时该侧留空并标「新增档位」/「删除档位」。
+- 折扣系数 `discounts`：按 `from` 对齐，规则同上。
+- 标量字段（名称、业务线、基础计提比例、生效日期）逐字段比较，产出「旧值 → 新值」。
+- 字段值为空时统一显示「—」，避免把「未填写」误判为「未改动」。
+
+### 5.3 分组判定顺序
+
+1. 按 `id` 建索引：old 有 new 无 → 删除；new 有 old 无 → 新增。
+2. 两侧都有：标量字段有变 **或** 嵌套结构有变 → **修改**（若同时 `order_index` 变了，附注写「旧序 n → 新序 m」）。
+3. 字段全等但 `order_index` 不同 → **仅调序**。
+4. 渲染顺序固定：新增 → 删除 → 修改 → 仅调序；空组整组不渲染。
+
+### 5.4 影响预估口径
+
+- 总额变化 = 新版本 90 天试算回款 − 旧版本 90 天试算回款，正数绿色带 `+`、负数红色、为零显示「无变化」。
+- 受影响业务员数与合同数直接取接口值，前端不做去重统计。
+- 加载中显示骨架屏（3 块灰条），失败显示「预估加载失败，可重试」，**不阻塞**审批操作。
+- 面板底部固定说明「仅为试算，不产生记录」。
+
+### 5.5 权限与角色判定
+
+| 判定 | 依据 | 行为 |
+| --- | --- | --- |
+| 有审批权 | `currentUser.permissions` 含 `commission.rule.approve` | 显示「批准」「驳回」 |
+| 提交人本人 | `version.submitted_by.id === currentUser.id` | 只显示「撤回」，批准与驳回**不渲染**（AC3） |
+| 无审批权 | 两者都不满足 | 只读，底部无任何操作按钮，提示「你当前无审批权限」 |
+
+三个分支互斥：提交人本人优先于审批权限判定（自己提交的版本不能自己批）。
+
+## 6. 对接点（接口桩 → 真实接口）
+
+依赖 **S2-IAM**（身份、角色与数据范围）与 **S2-WB**（工作台前端框架），按工单要求先用接口桩/mock 先行。
+
+| 前端调用 | 真实接口 | 桩实现 | 说明 |
+| --- | --- | --- | --- |
+| `fetchApprovalList()` | `GET /api/v1/commission/approvals` | `src/mock/api.ts` | 返回按 `submitted_at` 升序的 `ApprovalListItem[]` |
+| `fetchVersion(vid)` | `GET /api/v1/commission/rules/versions/{vid}` | 同上 | 返回 `RuleVersion` |
+| `fetchVersionDiff(vid)` | `GET /api/v1/commission/rules/versions/{vid}/diff` | 同上 | 返回 `DiffResult`；若真实接口只给两版规则表，页面自动落到 `utils/diff-rules.ts` 兜底 |
+| `fetchImpact(vid, 90)` | `GET /api/v1/commission/rules/versions/{vid}/impact?days=90` | 同上 | 返回 `ImpactEstimate` |
+| `approveVersion(vid)` | `POST /api/v1/commission/rules/versions/{vid}/approve` | 同上 | 批准 |
+| `rejectVersion(vid, reason)` | `POST /api/v1/commission/rules/versions/{vid}/reject` | 同上 | 驳回，原因 5–500 字 |
+| `withdrawVersion(vid)` | `POST /api/v1/commission/rules/versions/{vid}/withdraw` | 同上 | 撤回 |
+| `SessionContext` 当前用户 | `GET /api/v1/me` | `src/session.tsx` | 返回 `{ id, name, roles, permissions }` |
+
+替换方式：只改 `src/mock/api.ts` 的函数体与 `src/session.tsx` 的取用户逻辑，页面组件不需要改。
+
+## 7. 数据与保密
+
+- 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「示例审批员」「示例提交员甲」等。
+- 不含任何真实个人信息、企业信息或客户名称。
+- 金额一律以「分」存整数（`base_rate` 为万分比，`from` 为分），只在展示层换算为元。
+- 不引入向境外发送数据的第三方 SDK；不连接数据库、缓存或外部服务。
+
+## 8. 证据（截图）
+
+截图由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），共 13 张，见 `evidence/`：
+
+| 文件 | 画面状态 |
+| --- | --- |
+| `ac1-diff-added.png` | 「新增」分区：1 条，示例会员·转介绍提成整行浅绿底 + 绿条 + 「新增」标签 |
+| `ac1-diff-removed.png` | 「删除」分区：1 条，示例渠道·维保费提成整行浅红底 + 红条 + 「删除」标签，名称带删除线 |
+| `ac1-diff-modified.png` | 「修改」分区：2 条，逐字段「旧值 → 新值」，阶梯与折扣系数为小表格，多出的档位标「新增档位」 |
+| `ac1-diff-reordered.png` | 「仅调序」分区：1 条，紧凑列表显示「旧序 3 → 新序 2」 |
+| `ac1-diff-overview.png` | 整页差异视图，四类分区同屏，顺序为 新增 → 删除 → 修改 → 仅调序 |
+| `ac2-reject-empty-reason.png` | 驳回弹层，原因文本域为空，「确认驳回」按钮为禁用态 |
+| `ac2-reject-four-chars.png` | 驳回弹层，已填 4 个字，「确认驳回」仍为禁用态 |
+| `ac2-reject-five-chars.png` | 驳回弹层，已填 5 个字，「确认驳回」变为可点击 |
+| `ac3-submitter-view.png` | 提交人本人视角整页，底部只有「撤回」，无批准/驳回 |
+| `ac3-submitter-action-bar.png` | 提交人本人视角底部操作区特写 |
+| `extra-reviewer-view.png` | 审批人视角整页：版本信息 + 四类差异 + 右侧影响预估 + 批准/驳回 |
+| `extra-readonly-view.png` | 无审批权限视角，底部提示「你当前无审批权限」，无任何按钮 |
+| `extra-approvals-list.png` | 待审批列表页，3 行，提交时间升序 |
+
+机器可读的同值日志见 `docs/checks/ac-evidence.log`（字段：AC、状态项、期望值、实测值、证据文件），JSON 版见 `docs/checks/ac-evidence.json`。
+
+## 9. 已知边界
+
+- 接口全部是本地 mock，未连真实后端；真实接口就绪后按第 6 节替换即可。
+- 影响预估的三个数字是 mock 假数据，前端不做去重统计、不做试算计算，数字以接口返回为准。
+- 驳回原因长度限制在 5–500 字，前后端都应校验；当前只有前端校验。
+- 未接入消息通知与审批流水的实时推送；批准/驳回后列表页靠重新挂载重新拉取。
