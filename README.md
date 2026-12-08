@@ -56,7 +56,7 @@ npm test
 # 生产构建
 npm run build
 
-# 离线校验 14 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
+# 离线校验 15 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
 npm run verify:shots
 
 # 可选：重新生成证据截图（需要 Playwright + Chromium，会自己起 dev server）
@@ -69,31 +69,48 @@ npm run shots:manifest
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：10 个文件 30 条
+npm test             # 2. 组件测试：11 个文件 33 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
-npm run verify:shots # 5. 校验 14 张证据截图与 shots-manifest.json 一致
+npm run verify:shots # 5. 校验 15 张证据截图与 shots-manifest.json 一致
 ```
 
-五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `14/14 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
+五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `15/15 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
 
-页面支持用查询参数切换 mock 身份，便于核对三种视角：
+### 2.2 环境变量（演示身份）
+
+演示用的三个登录身份从环境变量读取，**代码里没有硬编码的账号常量**（默认值集中在 `src/config/demoUsers.ts`，与 `.env.example` 给出的样例一致）：
+
+| 变量 | 含义 | `.env.example` 样例 |
+| --- | --- | --- |
+| `VITE_DEMO_SUBMITTER_ID` / `VITE_DEMO_SUBMITTER_NAME` | 本单提交人（无审批权） | 见 `.env.example` |
+| `VITE_DEMO_REVIEWER_ID` / `VITE_DEMO_REVIEWER_NAME` | 本单审核人（有 `commission.rule.approve`） | 见 `.env.example` |
+| `VITE_DEMO_OTHER_ID` / `VITE_DEMO_OTHER_NAME` | 第三个审批人（非提交人、非审核人） | 见 `.env.example` |
+
+```bash
+cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默认值，并在控制台 warn 一次
+```
+
+这些变量只用于本地演示与截图（`?viewer=` 切身份时读取）；**生产环境由登录会话 `GET /api/v1/me` 注入当前用户**，不读这些变量，也没有任何密钥或跨环境配置写进前端代码。
+
+页面支持用查询参数切换 mock 身份，便于核对四种视角：
 
 | 查询参数 | 身份 | 权限 |
 | --- | --- | --- |
 | 无（默认） | 王磊（本单审核人） | 有 `commission.rule.approve`，可批准/驳回 |
 | `?viewer=submitter` | 李哲（本单提交人，与审核人是两个人） | 只看得到「撤回提交」，批准/驳回不渲染 |
-| `?viewer=viewer` | 示例只读用户 | 无审批权限，只读 |
+| `?viewer=other` | 陈可（第三个审批人，既非提交人也非本版本审核人） | 有 `commission.rule.approve`，同样可批准/驳回 |
+| `?viewer=viewer` | 只读演示用户 | 无审批权限，只读 |
 
 > `?as=submitter` 与 `?viewer=submitter` 等价（早期截图用的旧参数名），两种写法都能复现同一视角。
 
 ## 3. 逐条测试与预期输出
 
-共 10 个测试文件、30 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 11 个测试文件、33 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
- Test Files  10 passed (10)
-      Tests  30 passed (30)
+ Test Files  11 passed (11)
+      Tests  33 passed (33)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -126,10 +143,13 @@ npm run verify:shots # 5. 校验 14 张证据截图与 shots-manifest.json 一�
 | 24 | `tests/diff-rules.test.ts` | 阶梯与折扣系数以嵌套小表格行给出 | 阶梯含「新增档位」；折扣第二行 `{oldFactor:0.95, nextFactor:0.92}` | 提案「阶梯与折扣系数用小表格对比」 |
 | 25 | `tests/diff-rules.test.ts` | 分组顺序常量为 新增 → 删除 → 修改 → 仅调序 | 常量数组断言 | 提案分组顺序 |
 | 26 | `tests/diff-rules.test.ts` | 两版完全相同时产出空分组 | 相同输入产出 0 条差异 | 提案「先判断「字段值全等但 index 不同」再归入调序组」 |
-| 27 | `tests/ac3-submitter-view.test.tsx` | mock 数据里提交人与审核人不是同一个人 | 提交人 `u-1021 李哲`、审核人 `u-9001 王磊`，两者 id 不相等 | AC3 前提：提交人与审核人必须可区分 |
+| 27 | `tests/ac3-submitter-view.test.tsx` | mock 数据里提交人与审核人不是同一个人 | 提交人（`SUBMITTER`）与审核人（`REVIEWER`）来自两组不同环境变量，两者 id 不相等 | AC3 前提：提交人与审核人必须可区分 |
 | 28 | `tests/ac3-submitter-view.test.tsx` | `?viewer=submitter`：只有「撤回提交」 | 「撤回提交」存在；批准/驳回/确认批准/确认驳回 `queryByRole` 均为 null；驳回原因输入框与批准弹层都不在 DOM | AC3（正面）|
 | 29 | `tests/ac3-submitter-view.test.tsx` | 默认视角 = 审核人：批准与驳回存在 | 「批准」「驳回」存在；「撤回提交」查不到 | AC3（反面，证明按钮不是永久隐藏）|
 | 30 | `tests/ac3-submitter-view.test.tsx` | 两种视角下四类差异分区仍完整渲染 | `[data-diff-section]` 顺序均为 added/removed/modified/reordered | AC1 + AC3（差异视图与身份无关）|
+| 31 | `tests/ac3-submitter-view.test.tsx` | `?viewer=other`：非提交人但不是本版本审核人，同样看到批准与驳回 | 陈可 id 既不是提交人也不是 `reviewer`；「批准」「驳回」存在，「撤回提交」查不到 | AC3（证明审批权只由「非提交人 + 权限位」决定，不绑定特定审计人）|
+| 32 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 未配置时回落到默认值并 warn | 三个演示身份 id 均非空且互不相同；`console.warn` 收到「VITE_DEMO_* 未配置，使用演示默认值」 | 安全要求「配置只从环境变量读取」，缺失时行为可预期 |
+| 33 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 配置后按环境变量取值 | 六个变量分别注入后，`demoSubmitter` / `demoReviewer` / `demoOther` 的 id 与名字逐项相等 | 安全要求「身份与配置来自环境变量，不硬编码」 |
 
 真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` / `npm run verify:shots` 的原始输出，末尾带真实 EXIT）。
 
@@ -156,14 +176,16 @@ src/
   pages/ApprovalsPage.tsx       /commission/approvals
   pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
   session.tsx                   当前用户上下文（mock，对接 S2-IAM）
-tests/                       10 个测试文件、30 条用例（setup.tsx 同时注册 jest-dom matcher）
+  config/demoUsers.ts           演示身份：只从 VITE_DEMO_* 读取，缺失回落默认值
+  vite-env.d.ts                 Vite 环境变量类型声明
+tests/                       11 个测试文件、33 条用例（setup.tsx 同时注册 jest-dom matcher）
 scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用）
 scripts/verify-shots.mjs       离线校验截图完整性（字节数 + SHA-256，无第三方依赖）
 scripts/update-shots-manifest.mjs 重出截图后重算 manifest（同样只用 Node 标准库）
-evidence/                     14 张截图（随仓库提交的证据产物）
+evidence/                     15 张截图（随仓库提交的证据产物）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版
-docs/checks/shots-manifest.json 14 张截图的字节数与 SHA-256 清单
+docs/checks/shots-manifest.json 15 张截图的字节数与 SHA-256 清单
 logs/                         真实测试日志（含 verify-shots.log）
 ```
 
@@ -247,14 +269,15 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ## 7. 数据与保密
 
-- 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「李哲（提交人）」「王磊（审核人）」「示例只读用户」等，不指向任何真实企业或自然人。
+- 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「李哲（提交人）」「王磊（审核人）」「陈可（第三审批人）」「只读演示用户」等，不指向任何真实企业或自然人。
+- 演示身份与配置只从环境变量读取（见 2.2），仓库内无账号常量、无密钥；`.env` 本身不入库，只提交 `.env.example` 样例。
 - 不含任何真实个人信息、企业信息或客户名称。
 - 金额一律以「分」存整数（`base_rate` 为万分比，`from` 为分），只在展示层换算为元。
 - 不引入向境外发送数据的第三方 SDK；不连接数据库、缓存或外部服务。
 
 ## 8. 证据（截图）
 
-14 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
+15 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
 
 | 文件 | 画面状态 |
 | --- | --- |
@@ -268,6 +291,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 | `ac2-reject-five-chars.png` | 驳回弹层，已填 5 个字，「确认驳回」变为可点击 |
 | `ac3-submitter-view.png` | 提交人本人视角整页，底部只有「撤回提交」，无批准/驳回 |
 | `ac3-submitter-action-bar.png` | 提交人本人视角底部操作区特写（说明行 + 「撤回提交」） |
+| `ac3-other-approver.png` | 第三个审批人（陈可，`?viewer=other`）视角整页：未绑定为本版本审核人，仍显示「批准」「驳回」，无「撤回提交」 |
 | `ac3-submitter-sole-action.png` | 提交人视角近景：顶部提交人「李哲」与审核人「王磊」是两个人，底部只有「撤回提交」，无驳回原因输入 |
 | `extra-reviewer-view.png` | 审批人视角整页：版本信息 + 四类差异 + 右侧影响预估 + 批准/驳回 |
 | `extra-readonly-view.png` | 无审批权限视角，底部提示「你当前无审批权限」，无任何按钮 |
@@ -277,14 +301,14 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ### 8.1 证据完整性校验（离线）
 
-`docs/checks/shots-manifest.json` 记录 14 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
+`docs/checks/shots-manifest.json` 记录 15 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
 
 ```bash
 $ npm run verify:shots
-[verify-shots] manifest: docs/checks/shots-manifest.json（14 条）
+[verify-shots] manifest: docs/checks/shots-manifest.json（15 条）
 [verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6…
-…（共 14 行 OK）
-14/14 evidence files verified
+…（共 15 行 OK）
+15/15 evidence files verified
 EXIT=0
 ```
 

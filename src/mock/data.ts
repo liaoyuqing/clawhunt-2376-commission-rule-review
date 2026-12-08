@@ -7,6 +7,7 @@ import type {
   RuleVersion,
 } from '../types';
 import { countDiff, diffRules } from '../utils/diff-rules';
+import { demoOther, demoReviewer, demoSubmitter } from '../config/demoUsers';
 
 /**
  * 全部为虚构测试数据：不含任何真实企业、人员或客户信息。
@@ -159,8 +160,8 @@ export const PENDING_VERSION: RuleVersion = {
   table_name: '示例招商提成规则表',
   version_no: 'v3',
   effective_date: '2026-12-15',
-  submitted_by: { id: 'u-1021', name: '李哲' },
-  reviewer: { id: 'u-9001', name: '王磊' },
+  submitted_by: { id: demoSubmitter.id, name: demoSubmitter.name },
+  reviewer: { id: demoReviewer.id, name: demoReviewer.name },
   submitted_at: '2026-11-28T06:30:00Z',
   change_note:
     '示例变更说明：v3 上调标准提成与续约提成的计提比例，阶梯新增 5000 万元档，折扣系数由 95% 调整为 92%；删除维保费提成，新增转介绍提成；联合拓展提成顺序前移。',
@@ -175,7 +176,7 @@ const PENDING_VERSION_B: RuleVersion = {
   version_no: 'v5',
   effective_date: '2026-12-20',
   submitted_by: { id: 'u-102', name: '示例提交员乙' },
-  reviewer: { id: 'u-9001', name: '王磊' },
+  reviewer: { id: demoReviewer.id, name: demoReviewer.name },
   submitted_at: '2026-11-25T09:05:00Z',
   change_note: '示例变更说明：v5 调整示例渠道服务费的计费区间。',
   rules: [
@@ -200,7 +201,7 @@ const PENDING_VERSION_C: RuleVersion = {
   version_no: 'v2',
   effective_date: '2026-12-18',
   submitted_by: { id: 'u-103', name: '示例提交员丙' },
-  reviewer: { id: 'u-9001', name: '王磊' },
+  reviewer: { id: demoReviewer.id, name: demoReviewer.name },
   submitted_at: '2026-11-20T03:40:00Z',
   change_note: '示例变更说明：v2 新增示例会员服务费区间。',
   rules: [
@@ -225,31 +226,39 @@ export const PENDING_VERSIONS: RuleVersion[] = [
   PENDING_VERSION_C,
 ];
 
-/**
- * mock 当前用户：审核人（默认登录身份）。
- *
- * 与提交人李哲是两个不同的人：审核人王磊才有 commission.rule.approve，
- * 且只有被指定为本版本审核人时才能审。
+/*
+ * 登录身份全部来自环境变量（src/config/demoUsers.ts 读取 VITE_DEMO_*），
+ * 本文件不再出现任何硬编码的用户 id / 姓名。
  */
+
+/** 本单审核人（默认登录身份，有 commission.rule.approve）。 */
 export const REVIEWER: CurrentUser = {
-  id: 'u-9001',
-  name: '王磊',
+  id: demoReviewer.id,
+  name: demoReviewer.name,
   roles: ['commission_reviewer'],
   permissions: ['commission.rule.view', 'commission.rule.approve'],
 };
 
-/** mock 当前用户：本单提交人本人（无审批权，只有提交/查看权）。 */
+/** 本单提交人本人（无审批权，只有提交/查看权）。 */
 export const SUBMITTER: CurrentUser = {
-  id: 'u-1021',
-  name: '李哲',
+  id: demoSubmitter.id,
+  name: demoSubmitter.name,
   roles: ['commission_editor'],
   permissions: ['commission.rule.view', 'commission.rule.submit'],
 };
 
-/** mock 当前用户：有查看权但无审批权。 */
+/** 第三个审批人：既非提交人也非审核人，用来演示「非提交人即可审批」。 */
+export const OTHER_APPROVER: CurrentUser = {
+  id: demoOther.id,
+  name: demoOther.name,
+  roles: ['commission_reviewer'],
+  permissions: ['commission.rule.view', 'commission.rule.approve'],
+};
+
+/** 有查看权但无审批权（身份由审核人派生，避免再引入一个硬编码账号）。 */
 export const VIEW_ONLY: CurrentUser = {
-  id: 'u-202',
-  name: '示例只读用户',
+  id: demoReviewer.id + '-readonly',
+  name: '只读演示用户',
   roles: ['commission_viewer'],
   permissions: ['commission.rule.view'],
 };
@@ -258,6 +267,7 @@ export const VIEW_ONLY: CurrentUser = {
  * 按页面查询参数取当前登录取景（mock 专用）。
  *
  * - ?viewer=submitter → 本单提交人李哲本人
+ * - ?viewer=other     → 第三个审批人陈可（非提交人、非审核人）
  * - ?viewer=viewer    → 有查看权、无审批权的只读用户
  * - 缺省 / 其他       → 审核人王磊（本单默认登录身份）
  *
@@ -268,6 +278,7 @@ export function viewerOf(search: string): CurrentUser {
   const params = new URLSearchParams(raw);
   const viewer = params.get('viewer') ?? params.get('as');
   if (viewer === 'submitter') return SUBMITTER;
+  if (viewer === 'other') return OTHER_APPROVER;
   if (viewer === 'viewer') return VIEW_ONLY;
   return REVIEWER;
 }

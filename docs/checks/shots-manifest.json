@@ -1,7 +1,7 @@
 {
   "generator": "node:crypto（现场计算，非手写）",
   "algorithm": "sha256",
-  "count": 14,
+  "count": 15,
   "files": [
     {
       "file": "ac1-diff-added.png",
@@ -35,13 +35,18 @@
     },
     {
       "file": "ac2-reject-five-chars.png",
-      "bytes": 83616,
-      "sha256": "6c8cf883d8a881f7bf9d005d1327e65646a0fe44b7dbebaf3f56733dc48538dd"
+      "bytes": 83617,
+      "sha256": "fc82190cbb70d313c19fefc81f2d8b529dca87bd67ab2d5011ee7998977def22"
     },
     {
       "file": "ac2-reject-four-chars.png",
-      "bytes": 83200,
-      "sha256": "03fafc3590ba6efd7affe969e00325dd39d47226d33a65effc6cb319bfba66a4"
+      "bytes": 83201,
+      "sha256": "f727c44e25e0778a2f0ab8482c9cef54eb22df976f0f1194e8d2e136fb1c1abf"
+    },
+    {
+      "file": "ac3-other-approver.png",
+      "bytes": 114622,
+      "sha256": "067462b322bf61ac2e72a4666a3d1a225a0bebebad7c3d96f24d751da83ef30e"
     },
     {
       "file": "ac3-submitter-action-bar.png",

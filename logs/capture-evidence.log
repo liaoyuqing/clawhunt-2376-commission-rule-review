@@ -1,5 +1,6 @@
 $ node scripts/capture-evidence.mjs
-[evidence] 截图 13 张 → evidence/
+
+[evidence] 截图 15 张 → evidence/
   ac1-diff-added.png
   ac1-diff-removed.png
   ac1-diff-modified.png
@@ -10,10 +11,12 @@ $ node scripts/capture-evidence.mjs
   ac2-reject-five-chars.png
   ac3-submitter-view.png
   ac3-submitter-action-bar.png
+  ac3-submitter-sole-action.png
+  ac3-other-approver.png
   extra-reviewer-view.png
   extra-readonly-view.png
   extra-approvals-list.png
 [evidence] 机器可读日志 → docs/checks/ac-evidence.log
-[evidence] AC 证据行 13 条
+[evidence] AC 证据行 15 条
 
 EXIT=0

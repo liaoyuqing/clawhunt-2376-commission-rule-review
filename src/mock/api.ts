@@ -154,15 +154,15 @@ export const APPROVE_PERMISSION = 'commission.rule.approve';
 
 /** 是否具备审批权限。 */
 /*
- * 三个条件同时成立才允许审批：
+ * 两个条件同时成立即可审批：
  *   1. 版本仍处于 pending；
- *   2. 当前用户拥有 commission.rule.approve；
- *   3. 当前用户就是本版本被指定的审核人（不是提交人，也不是其他审批人）。
- * 提交人即使持有审批权限也不满足第 3 条，页面因此只给「撤回提交」。
+ *   2. 当前用户不是本版本的提交人，且拥有 commission.rule.approve。
+ * 「谁来审」由权限位决定，不再绑定某个特定审计人（reviewer 字段只用于展示）；
+ * 提交人即使持有审批权限也不能审自己的版本，页面只给「撤回提交」。
  */
 export function canApprove(user: CurrentUser, version: RuleVersion): boolean {
   if (version.status !== 'pending') return false;
-  if (version.reviewer?.id !== user.id) return false;
+  if (version.submitted_by.id === user.id) return false;
   return user.permissions.includes(APPROVE_PERMISSION);
 }
 

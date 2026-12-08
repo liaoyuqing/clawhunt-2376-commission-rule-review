@@ -256,6 +256,27 @@ async function main() {
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
 
+    // ---------- AC3 反面：非提交人（未绑定为审核人）同样能审批 ----------
+    await page.goto(REVIEW_URL + '?viewer=other', { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-role="action-bar"]');
+    const otherApprove = await countOf(page, '[data-role="approve-btn"]');
+    const otherReject = await countOf(page, '[data-role="reject-btn"]');
+    const otherWithdraw = await countOf(page, '[data-role="withdraw-btn"]');
+    const otherMode = await page.$eval('[data-role="action-bar"]', (e) => e.getAttribute('data-action-mode'));
+    await page.screenshot({ path: path.join(OUT_DIR, 'ac3-other-approver.png'), fullPage: true });
+    shots.push('ac3-other-approver.png');
+    logRow({
+      ac: 'AC3',
+      item: '非提交人（?viewer=other）打开审批页时的操作按钮',
+      expected: '当前用户不是提交人，即使未被指定为本版本审核人也能看到批准与驳回，且不显示撤回提交',
+      actual:
+        '批准按钮数=' + otherApprove +
+        '，驳回按钮数=' + otherReject +
+        '，撤回按钮数=' + otherWithdraw +
+        '，操作区模式=' + otherMode,
+      evidence: 'evidence/ac3-other-approver.png',
+    });
+
     // ---------- 补充证据：审批人视角 / 只读视角 / 列表页 ----------
     await page.goto(REVIEW_URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="approve-btn"]');
