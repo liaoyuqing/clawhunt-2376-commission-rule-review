@@ -2,5 +2,4 @@ $ npm run typecheck
 
 > clawhunt-2376-commission-rule-review@1.0.0 typecheck
 > tsc --noEmit
-
 EXIT=0

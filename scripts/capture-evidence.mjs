@@ -500,9 +500,10 @@ async function main() {
       ['批准按钮数', '1', reviewerApprove],
       ['驳回按钮数', '1', reviewerReject],
       ['版本号', 'v3', versionNo],
-      ['影响预估总额变化', '+66,644.00', impactDelta],
-      ['受影响业务员数', '42', impactSales],
-      ['受影响合同数', '317', impactContracts],
+      ['影响预估总额变化', '-423.76', impactDelta],
+      ['受影响业务员数', '12', impactSales],
+      ['受影响合同数', '40', impactContracts],
+      ['试算口径说明', '300 条回款逐条模拟，240 条佣金发生变化，最大降幅 档位 3', await textOf(page, '[data-role="impact-sample"]')],
       ['影响预估说明', '仅为试算，不产生记录', impactNote],
     ]);
 

@@ -149,6 +149,23 @@ export interface DiffResult {
   reordered: ReorderedRule[];
 }
 
+/** 一条回款记录（虚构样本，用于影响预估试算）。 */
+export interface Repayment {
+  id: string;
+  /** 回款时间（ISO 8601，UTC） */
+  paidAt: string;
+  /** 回款金额，单位「分」 */
+  amount: number;
+  /** 命中的规则行 id（对应 CommissionRule.id） */
+  planId: string;
+  /** 记录侧档位标签（按回款金额分档），仅用于分层展示 */
+  tier: number;
+  /** 业务员 id */
+  salespersonId: string;
+  /** 合同 id */
+  contractId: string;
+}
+
 /** 影响预估（最近 N 天回款试算）。 */
 export interface ImpactEstimate {
   /** 统计窗口天数 */
@@ -161,6 +178,12 @@ export interface ImpactEstimate {
   affected_salespersons: number;
   /** 受影响合同数 */
   affected_contracts: number;
+  /** 参与试算的回款条数 */
+  sample_records: number;
+  /** 佣金发生变化的回款条数 */
+  changed_records: number;
+  /** 降幅最大的档位标签；无降幅时为空串 */
+  max_drop_tier: string;
 }
 
 /** 待审批列表项。 */

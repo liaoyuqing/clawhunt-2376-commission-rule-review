@@ -87,6 +87,14 @@ export function ImpactPanel({
         </span>
       </div>
 
+      <div className="impact-block" data-metric="sample">
+        <span className="impact-label">试算口径</span>
+        <span className="impact-sub" data-role="impact-sample">
+          {impact.sample_records} 条回款逐条模拟，{impact.changed_records} 条佣金发生变化
+          {impact.max_drop_tier ? '，最大降幅 ' + impact.max_drop_tier : ''}
+        </span>
+      </div>
+
       <p className="impact-note" data-role="impact-note">
         仅为试算，不产生记录
       </p>

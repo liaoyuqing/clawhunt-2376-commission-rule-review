@@ -10,7 +10,12 @@ import {
   buildMainDiff,
   CURRENT_VERSION,
   IMPACT,
+  PENDING_VERSION,
 } from './data';
+import { REPAYMENTS, WINDOW_END } from './repayments';
+import { simulateImpact, toImpactEstimate } from '../lib/impact';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * 接口桩（mock）。
@@ -94,16 +99,28 @@ export async function fetchVersionDiff(vid: string, opts?: { raw?: boolean }): P
   return buildMainDiff();
 }
 
-/** 影响预估。 */
+/**
+ * 影响预估。
+ *
+ * 只返回输入数据与逐条模拟后的汇总：按请求的窗口天数从 90 天样本里截取回款，
+ * 再用 simulateImpact 现算；结果不来自任何硬编码常量。
+ */
 export async function fetchImpact(vid: string, days = 90): Promise<ImpactEstimate> {
   await delay(200);
   const version = findVersion(vid);
   if (!version) throw new Error('版本不存在: ' + vid);
   if (mockState.impactShouldFail) throw new Error('预估加载失败');
-  if (days !== IMPACT.days) {
-    return { ...IMPACT, days };
-  }
-  return IMPACT;
+  if (vid === PENDING_VERSION.id && days === IMPACT.days) return IMPACT;
+
+  const from = WINDOW_END - days * DAY_MS;
+  const windowRecords = REPAYMENTS.filter((record) => {
+    const paid = Date.parse(record.paidAt);
+    return paid > from && paid <= WINDOW_END;
+  });
+  return toImpactEstimate(
+    simulateImpact(CURRENT_VERSION.rules, version.rules, windowRecords),
+    days,
+  );
 }
 
 /** 当前生效版本。 */

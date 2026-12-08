@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T06:56:02.135Z",
+  "generated_at": "2026-12-08T09:29:21.634Z",
   "screenshot_count": 15,
   "screenshots": [
     "ac1-diff-added.png",
@@ -107,7 +107,7 @@
       "ac": "AC1",
       "item": "审批人视角完整审批页",
       "expected": "顶部版本信息 + 四类差异 + 右侧影响预估 + 底部批准/驳回",
-      "actual": "版本号 v3，影响预估总额变化 +66,644.00，说明「仅为试算，不产生记录」",
+      "actual": "版本号 v3，影响预估总额变化 -423.76，说明「仅为试算，不产生记录」",
       "evidence": "evidence/extra-reviewer-view.png"
     },
     {

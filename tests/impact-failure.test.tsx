@@ -35,5 +35,9 @@ describe('影响预估失败', () => {
       expect(screen.getByText('仅为试算，不产生记录')).toBeInTheDocument();
     });
     expect(screen.queryByText('预估加载失败，可重试')).toBeNull();
+    // 重试成功后展示的是逐条模拟结果，而不是任何硬编码常量
+    expect(
+      await screen.findByText(/300 条回款逐条模拟/),
+    ).toBeInTheDocument();
   });
 });

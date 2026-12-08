@@ -52,7 +52,7 @@ npm run dev
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：13 个文件 42 条
+npm test             # 2. 组件测试：14 个文件 45 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
 ```
@@ -97,11 +97,11 @@ npm run build        # 4. 生产构建
 
 不支持 `?viewer=` / `?as=` 切身份；**身份不来自 URL、Web Storage 明文、构建期环境变量或代码常量**，只来自运行期配置换取的会话。token 仅存内存，**不写 sessionStorage / localStorage / cookie**，也不存姓名或权限。生产环境由登录会话 `GET /api/v1/me` 注入当前用户。
 
-共 13 个测试文件、42 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 14 个测试文件、45 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
- Test Files  13 passed (13)
-      Tests  42 passed (42)
+ Test Files  14 passed (14)
+      Tests  45 passed (45)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -128,7 +128,10 @@ npm run build        # 4. 生产构建
 | 18 | `tests/approve-flow.test.tsx` | 未确认前不调用接口 | 点「批准」先弹二次确认；未确认时 `actions` 长度 0；点「取消」后仍为 0 | 提案「批准：二次确认弹窗…确认后才提交」 |
 | 19 | `tests/approve-flow.test.tsx` | 确认后调用批准接口，弹窗文案含生效日期 | 弹窗含「批准后将在 2026-12-15 自动生效」；确认后 `actions` 长度 1 且 type=`approve` | 提案「批准确认弹窗必须带生效日期」 |
 | 20 | `tests/impact-failure.test.tsx` | 显示可重试提示，批准按钮仍可点击 | 预估失败时显示「预估加载失败，可重试」；「批准」按钮 not disabled 且能打开确认弹窗 | 提案「失败显示「预估加载失败，可重试」但不阻塞审批操作」 |
-| 21 | `tests/impact-failure.test.tsx` | 点击重试后重新拉取成功 | 恢复后显示「仅为试算，不产生记录」，错误提示消失 | 提案「影响预估…加载失败可重试」 |
+| 21 | `tests/impact-failure.test.tsx` | 点击重试后重新拉取成功 | 恢复后显示「仅为试算，不产生记录」与「300 条回款逐条模拟」，错误提示消失 | 提案「影响预估…加载失败可重试」 |
+| 43 | `tests/impact-simulation.test.ts` | 固定样本下 `changedTotal` 与手算值一致 | 两条 100 万元回款、费率 300→320（万分比）：`oldTotal` 60000、`newTotal` 64000、`changedTotal` 4000（=2000×2，注释里写了手算过程），受影响 2 条 / 2 人 / 2 份合同 | 提案「影响预估按 90 天回款新旧规则试算」 |
+| 44 | `tests/impact-simulation.test.ts` | 同一份 300 条样本两次模拟结果完全一致 | 两次 `simulateImpact` 结果 `toEqual`；`REPAYMENTS.length` 与 `IMPACT.sample_records` 均为 300 | 提案「数字由逐条模拟得出，可复现」 |
+| 45 | `tests/impact-simulation.test.ts` | 目标规则行改回原值后受影响条数随之下降 | 把新版 r-001 的 `base_rate`/`tiers`/`discounts` 换回旧版后，`affectedCount` 小于基线且 `changedTotal` 不同 | 提案「面板数字随规则变化，不是硬编码」 |
 | 22 | `tests/diff-rules.test.ts` | 产出新增 / 删除 / 修改 / 仅调序四类分组 | 新增=`r-005`；删除=`r-004`；修改=`r-001,r-002`；仅调序=`r-003`；合计 5 条 | 提案「`utils/diff-rules.ts` 兜底…这层也接受单测」 |
 | 23 | `tests/diff-rules.test.ts` | 修改行带旧值 → 新值，且调序附注只出现在修改行 | `base_rate` 300→320；`r-001` 无调序附注；`r-002` 附注「旧序 2 → 新序 3」 | 提案「字段有变又调了序的，仍算「修改」组，调序信息作为附注显示」 |
 | 24 | `tests/diff-rules.test.ts` | 阶梯与折扣系数以嵌套小表格行给出 | 阶梯含「新增档位」；折扣第二行 `{oldFactor:0.95, nextFactor:0.92}` | 提案「阶梯与折扣系数用小表格对比」 |
@@ -166,12 +169,14 @@ src/
   types.ts                  域模型（规则行、版本、差异、影响预估）
   utils/diff-rules.ts       前端 diff 兜底实现（接口只给两版规则表时用）
   utils/format.ts           金额/比例格式化（分 → 元、万分比 → 百分比）
+  lib/impact.ts             影响预估逐条模拟（旧/新规则各算一遍佣金再相减）
   mock/data.ts              虚构 mock 数据（当前生效版本 v2 / 待审批版本 v3 等）
+  mock/repayments.ts        300 条 90 天虚构回款样本（固定种子 LCG，结果确定）
   mock/api.ts               接口桩（列表、详情、diff、预估、批准/驳回/撤回）
   components/VersionHeader.tsx  版本信息区（规则表、版本号、生效日期、提交人、变更说明）
   components/DiffView.tsx       差异视图主体（四类分组）
   components/DiffGroups.tsx     四类分组内的行渲染（新增/删除/修改/仅调序）
-  components/ImpactPanel.tsx    右侧影响预估（三块数字 + 「仅为试算，不产生记录」）
+  components/ImpactPanel.tsx    右侧影响预估（三块数字 + 试算口径 + 「仅为试算，不产生记录」）
   components/ActionBar.tsx      底部操作（批准二次确认 / 驳回必填原因 / 撤回）
   pages/ApprovalsPage.tsx       /commission/approvals
   pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
@@ -183,7 +188,7 @@ src/
   config/demoConfig.ts          已校验配置的内存容器与惰性身份引用
   vite-env.d.ts                 Vite 客户端类型引用（本项目不读 import.meta.env）
 public/demo-config.json       运行期身份与登录码配置（部署时替换）
-tests/                       13 个测试文件、42 条用例（tests/env.ts 注入 fetcher 与 fixture，setup.tsx 同时注册 jest-dom matcher）
+tests/                       14 个测试文件、45 条用例（tests/env.ts 注入 fetcher 与 fixture，setup.tsx 同时注册 jest-dom matcher）
 evidence/                     15 张截图（人眼辅助，不参与 AC 判定）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版
@@ -242,10 +247,12 @@ logs/                         真实测试日志（test / typecheck / build）
 
 ### 5.4 影响预估口径
 
-- 总额变化 = 新版本 90 天试算回款 − 旧版本 90 天试算回款，正数绿色带 `+`、负数红色、为零显示「无变化」。
-- 受影响业务员数与合同数直接取接口值，前端不做去重统计。
-- 加载中显示骨架屏（3 块灰条），失败显示「预估加载失败，可重试」，**不阻塞**审批操作。
-- 面板底部固定说明「仅为试算，不产生记录」。
+- 样本：`src/mock/repayments.ts` 用固定种子 LCG 生成 300 条 90 天虚构回款（`id/paidAt/amount/planId/tier/salespersonId/contractId`），不用随机数，每次构建结果逐字相同。
+- 计算：`src/lib/impact.ts` 的 `simulateImpact(oldRules, newRules, records)` 逐条按版本规则算佣金——阶梯取 `from ≤ amount` 的最大档，再乘对应折扣系数，四舍五入到分；旧/新各算一遍相减得到单条差额。
+- 汇总：`changedTotal` 为差额之和，`affectedCount` 为差额非零的条数，业务员与合同用 `Set` 去重，`byTier` 按回款档位聚合，`maxDropTier` 取降幅最大的档位。
+- 面板显示四项：总额变化、受影响业务员数、受影响合同数、试算口径（「300 条回款逐条模拟，240 条佣金发生变化，最大降幅 档位 3」）；四个数字全部由 `simulateImpact` 现算，`mock/api.ts` 只给输入样本，不返回硬编码结果。
+- 新版本按**反事实**口径参与试算：v3 的 `effective_date` 是 2026-12-15，若按生效日过滤则新规则命中 0 条，因此新侧不做日期过滤（`src/lib/impact.ts` 文件头已注释）。
+- 总额变化正数绿色带 `+`、负数红色、为零显示「无变化」；加载中显示骨架屏（3 块灰条），失败显示「预估加载失败，可重试」，**不阻塞**审批操作；面板底部固定说明「仅为试算，不产生记录」。
 
 ### 5.5 权限与角色判定
 
@@ -311,6 +318,6 @@ logs/                         真实测试日志（test / typecheck / build）
 ## 9. 已知边界
 
 - 接口全部是本地 mock，未连真实后端；真实接口就绪后按第 6 节替换即可。
-- 影响预估的三个数字是 mock 假数据，前端不做去重统计、不做试算计算，数字以接口返回为准。
+- 影响预估的输入是 300 条固定种子的虚构回款，计算由 `src/lib/impact.ts` 逐条模拟得出，不读真实回款表；接真实数据后只需把 `src/mock/repayments.ts` 的样本换成接口返回。
 - 驳回原因长度限制在 5–500 字，前后端都应校验；当前只有前端校验。
 - 未接入消息通知与审批流水的实时推送；批准/驳回后列表页靠重新挂载重新拉取。
