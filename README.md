@@ -61,7 +61,7 @@ npm run build        # 4. 生产构建
 
 ### 2.2 运行期配置与演示登录
 
-身份与登录码**不在构建产物里**，App 启动时调用 `loadDemoConfig(fetcher = fetch)` 读取 `public/demo-config.json`（部署时替换该文件即可）；单测传入自造 fetcher 注入同一份 JSON。取不到、HTTP 非 2xx、JSON 解析失败或字段缺失时，应用只渲染「配置缺失」页，不渲染登录表单与业务界面。
+身份与登录码**不写进 JS bundle**（`public/` 目录原样复制为静态文件），App 启动时调用 `loadDemoConfig(fetcher = fetch)` 读取 `public/demo-config.json`（部署时替换该文件即可）；单测传入自造 fetcher 注入同一份 JSON。取不到、HTTP 非 2xx、JSON 解析失败或字段缺失时，应用只渲染「配置缺失」页，不渲染登录表单与业务界面。
 
 `public/demo-config.json` 结构（仓库内为演示值，`DEMO-*` 不是密钥）：
 
@@ -277,7 +277,7 @@ logs/                         真实测试日志（test / typecheck / build）
 ## 7. 数据与保密
 
 - 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「李哲（提交人）」「王磊（审核人）」「陈可（第三审批人）」「只读演示用户」等，不指向任何真实企业或自然人。
-- 演示身份与登录码只从运行期 `public/demo-config.json` 读取（见 2.2），不进入打包产物，仓库内无账号常量、无密钥；配置缺失时只渲染「配置缺失」页。
+- 演示身份与登录码只从运行期 `public/demo-config.json` 读取（见 2.2），不写进 JS bundle，仓库内无账号常量、无密钥；配置缺失时只渲染「配置缺失」页。
 - 不含任何真实个人信息、企业信息或客户名称。
 - 金额一律以「分」存整数（`base_rate` 为万分比，`from` 为分），只在展示层换算为元。
 - 不引入向境外发送数据的第三方 SDK；不连接数据库、缓存或外部服务。
