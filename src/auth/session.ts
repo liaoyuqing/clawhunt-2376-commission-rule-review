@@ -5,15 +5,17 @@ import { OTHER_APPROVER, REVIEWER, SUBMITTER } from '../mock/data';
 /**
  * mock 登录服务。
  *
- * 登录码只从运行期 demo-config.json 读取；登录成功后签发一个随机会话 token，
- * token 只保存到 sessionStorage，用户身份保存在本模块的内存会话表里。
- * resolveSession(token) 只查内存表，不解析 token、不从 URL / localStorage 取身份。
+ * 登录码只从运行期 demo-config.json 读取；登录成功后签发一个随机会话 token。
+ * token 只保存在本模块的模块级变量里，用户身份保存在内存会话表里；
+ * 不写 sessionStorage / localStorage / cookie，刷新页面即丢会话，需重新输入登录码。
+ * resolveSession 只查内存表，不解析 token、不从 URL / Web Storage 取身份。
  *
  * 生产环境替换点：mockLogin → POST /api/v1/session（校验登录码/SSO），
- * resolveSession → GET /api/v1/me（携带会话 cookie 或 Authorization 头）。
+ * resolveSession → GET /api/v1/me（携带服务端会话 cookie）。
  */
 
-const TOKEN_KEY = 'clawhunt.demo.session.token';
+/** 当前会话 token；只存内存，不落任何浏览器存储。 */
+let currentToken: string | null = null;
 
 /** token → 角色 的内存会话表；刷新页面后内存清空，需要重新登录（mock 行为）。 */
 const sessions = new Map<string, DemoRole>();
@@ -36,22 +38,6 @@ function newToken(): string {
   return 'sess.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2);
 }
 
-function writeToken(token: string): void {
-  try {
-    sessionStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    // 隐私模式下 sessionStorage 可能不可写；此时仅在内存中保留会话。
-  }
-}
-
-function readToken(): string | null {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
 /** 用演示登录码登录；码错误只返回统一错误，不泄露哪个码接近正确。 */
 export function mockLogin(rawCode: string): LoginResult {
   const code = rawCode.trim();
@@ -66,7 +52,7 @@ export function mockLogin(rawCode: string): LoginResult {
   const user = usersByRole[role];
   const token = newToken();
   sessions.set(token, role);
-  writeToken(token);
+  currentToken = token;
   return { ok: true, user, token };
 }
 
@@ -78,20 +64,15 @@ export function resolveSession(token: string | null): CurrentUser | null {
   return usersByRole[role] ?? null;
 }
 
-/** 从 sessionStorage 取 token 并恢复会话；刷新后内存表为空则返回 null。 */
+/** 从模块级 token 恢复会话；刷新后 token 与内存表都为 null。 */
 export function restoreSession(): CurrentUser | null {
-  return resolveSession(readToken());
+  return resolveSession(currentToken);
 }
 
-/** 退出登录：删除内存会话并清掉 sessionStorage 里的 token。 */
+/** 退出登录：删除内存会话并清空模块级 token。 */
 export function logout(): void {
-  const token = readToken();
-  if (token) sessions.delete(token);
-  try {
-    sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // 忽略存储不可用。
+  if (currentToken) {
+    sessions.delete(currentToken);
+    currentToken = null;
   }
 }
-
-export { TOKEN_KEY };

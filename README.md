@@ -52,16 +52,16 @@ npm run dev
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：13 个文件 41 条
+npm test             # 2. 组件测试：13 个文件 42 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
 ```
 
-四条命令只用 `package.json` 里的 `dependencies` / `devDependencies`，不读 `docs/`、不联网、不启动浏览器、不需要任何密钥或环境变量。AC 判定以 `npm test` 的 jsdom 断言为准；`evidence/` 下的截图只作人眼辅助，不参与判定。
+四条命令只用 `package.json` 里的 `dependencies` / `devDependencies`，不读 `docs/`、不联网、不启动浏览器、不需要任何密钥或环境变量。运行期配置由 `loadDemoConfig(fetcher = fetch)` 读取，测试直接注入 fixture fetcher，不依赖静态文件服务器。AC 判定以 `npm test` 的 jsdom 断言为准；`evidence/` 下的截图只作人眼辅助，不参与判定。
 
 ### 2.2 运行期配置与演示登录
 
-身份与登录码**不在构建产物里**，应用启动时 `fetch("/demo-config.json")` 读取 `public/demo-config.json`（部署时替换该文件即可）。取不到、HTTP 非 2xx、JSON 解析失败或字段缺失时，应用只渲染「配置缺失」页，不渲染登录表单与业务界面。
+身份与登录码**不在构建产物里**，App 启动时调用 `loadDemoConfig(fetcher = fetch)` 读取 `public/demo-config.json`（部署时替换该文件即可）；单测传入自造 fetcher 注入同一份 JSON。取不到、HTTP 非 2xx、JSON 解析失败或字段缺失时，应用只渲染「配置缺失」页，不渲染登录表单与业务界面。
 
 `public/demo-config.json` 结构（仓库内为演示值，`DEMO-*` 不是密钥）：
 
@@ -84,8 +84,8 @@ npm run build        # 4. 生产构建
 
 1. 未登录时打开任意路由都先渲染登录页（只有「演示登录码」一个输入框，不展示任何码或身份提示）。
 2. 输入的码只与运行期配置里的三个 `codes` 比对；码错误（含空串）统一提示「登录码无效」，不建立会话。
-3. 成功后 token 存 `sessionStorage`，服务层用**内存会话表** `resolveSession(token)` 取当前用户；页面刷新可恢复，关闭标签页后内存表清空。
-4. 「退出登录」清空 token 与内存表项，回到登录页。
+3. 成功后 token 只存**模块级内存变量**，服务层用**内存会话表** `resolveSession(token)` 取当前用户；刷新页面即丢会话，需重新输入登录码。
+4. 「退出登录」清空内存 token 与内存表项，回到登录页。
 
 三个演示角色：
 
@@ -95,13 +95,13 @@ npm run build        # 4. 生产构建
 | `codes.submitter` | 李哲（本单提交人，与审核人是两个人） | 只显示「撤回提交」，批准/驳回与驳回原因输入都不渲染 |
 | `codes.other` | 陈可（第三审批人，既非提交人也非本版本审核人） | 有 `commission.rule.approve`，同样可批准/驳回 |
 
-不支持 `?viewer=` / `?as=` 切身份；**身份不来自 URL、localStorage 明文、构建期环境变量或代码常量**，只来自运行期配置换取的会话。`sessionStorage` 只存 token，不存姓名或权限。生产环境由登录会话 `GET /api/v1/me` 注入当前用户。
+不支持 `?viewer=` / `?as=` 切身份；**身份不来自 URL、Web Storage 明文、构建期环境变量或代码常量**，只来自运行期配置换取的会话。token 仅存内存，**不写 sessionStorage / localStorage / cookie**，也不存姓名或权限。生产环境由登录会话 `GET /api/v1/me` 注入当前用户。
 
-共 13 个测试文件、41 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 13 个测试文件、42 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
  Test Files  13 passed (13)
-      Tests  41 passed (41)
+      Tests  42 passed (42)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -140,15 +140,16 @@ npm run build        # 4. 生产构建
 | 30 | `tests/ac3-submitter-view.test.tsx` | 用第三审批人登录码进入：非提交人且非本版本审核人，同样能审批 | 其 id 既不是提交人也不是 `reviewer`；「批准」「驳回」存在，「撤回提交」查不到 | AC3（审批权只由「非提交人 + 权限位」决定）|
 | 31 | `tests/ac3-submitter-view.test.tsx` | URL 上的 `?viewer=reviewer` 不会切换身份 | 提交人码登录后即使带该参数，当前用户仍是提交人，仍只有「撤回提交」 | 安全要求「身份不来自 URL」 |
 | 32 | `tests/ac3-submitter-view.test.tsx` | 三个登录身份下四类差异分区仍完整渲染 | 依次登录三种角色，`[data-diff-section]` 顺序均为 added/removed/modified/reordered | AC1 + AC3（差异视图与身份无关）|
-| 33 | `tests/demo-config.test.tsx` | 运行期配置完整时按配置取值 | `config` 等于注入 JSON、`error` 为空；`fetch` 以 `/demo-config.json` 与 `cache:'no-store'` 调用 | 安全要求「身份来自运行期配置」 |
+| 33 | `tests/demo-config.test.tsx` | 注入 fetcher 返回完整 JSON 时按配置取值 | `config` 等于注入 JSON、`error` 为空；fetcher 以 `/demo-config.json` 调用 | 安全要求「身份来自运行期配置」 |
 | 34 | `tests/demo-config.test.tsx` | 缺少任一字段时返回错误并列出字段名，不提供默认身份 | `config` 为 null；`error` 含缺失字段名 | 安全要求「无默认身份兜底」 |
 | 35 | `tests/demo-config.test.tsx` | 配置读取失败时 App 只渲染配置缺失页 | 页面含「配置缺失」与 `demo-config.json`；登录表单、待审批列表都不在 DOM | 安全要求「配置缺失不渲染业务界面」 |
 | 36 | `tests/reordered-purity.test.ts` | 仅调序组每一行字段值与旧版逐字相同，只有顺序变化 | `r-003` 的 `scalarsEqual` 与 `nestedEqual` 均为 true，`order_index` 3→2，且不同时出现在修改组 | AC1「仅调整顺序」的定义（reordered 行不允许夹带改值） |
 | 37 | `tests/reordered-purity.test.ts` | 调序行被改值后归入修改组，伪造的 reordered 分类被自检拒绝 | 把 `r-003.base_rate` 改成 260 后：reordered 不含它、modified 含它且附注「旧序 3 → 新序 2」；硬塞进 reordered 时 `assertDiffClassification` 抛错 `/仅调序/` | AC1 + 5.3.1 分类自检 |
-| 38 | `tests/login.test.tsx` | 登录码错误时不建立会话 | 提示「登录码无效」；无待审批列表；`sessionStorage` 无 token；`restoreSession()` 为 null | 安全要求「登录码错误即拒绝」 |
-| 39 | `tests/login.test.tsx` | 正确登录码建立会话并进入列表 | 列表标题出现；当前用户 = 审核人；`sessionStorage` 有 token | 登录门禁 |
-| 40 | `tests/login.test.tsx` | 退出登录清 token 与会话 | 回到登录页；token 为 null；`restoreSession()` 为 null | 登录门禁 |
+| 38 | `tests/login.test.tsx` | 登录码错误时不建立会话 | 提示「登录码无效」；无待审批列表；`restoreSession()` 为 null；两种存储长度均为 0 | 安全要求「登录码错误即拒绝」 |
+| 39 | `tests/login.test.tsx` | 正确登录码建立会话并进入列表 | 列表标题出现；当前用户 = 审核人；`restoreSession()` 非 null | 登录门禁 |
+| 40 | `tests/login.test.tsx` | 退出登录清会话 | 回到登录页；`restoreSession()` 为 null；两种存储长度均为 0 | 登录门禁 |
 | 41 | `tests/login.test.tsx` | `mockLogin` 对空码与错误码返回统一错误 | 两次都返回 `{ ok:false, error:'登录码无效' }`，不泄露码信息 | 安全要求「不泄露码的任何信息」 |
+| 42 | `tests/login.test.tsx` | 登录后 token 只存内存，不写入 Web Storage | `window.sessionStorage.length` 与 `window.localStorage.length` 均为 0；`restoreSession()` 非 null | 安全要求「token 不落浏览器存储」 |
 
 真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` 的原始输出，末尾带真实 EXIT）。
 
@@ -178,10 +179,11 @@ src/
   auth/session.ts               登录码校验、token 与内存会话表（mock 登录）
   pages/LoginPage.tsx           演示登录码登录页
   pages/ConfigErrorPage.tsx     运行期配置缺失时的「配置缺失」页
-  config/demoConfig.ts          运行期配置读取与校验（含缺失字段清单）
+  config/loadDemoConfig.ts      可注入 fetcher 的配置读取与校验（含缺失字段清单）
+  config/demoConfig.ts          已校验配置的内存容器与惰性身份引用
   vite-env.d.ts                 Vite 客户端类型引用（本项目不读 import.meta.env）
 public/demo-config.json       运行期身份与登录码配置（部署时替换）
-tests/                       13 个测试文件、41 条用例（tests/env.ts mock fetch 注入配置，setup.tsx 同时注册 jest-dom matcher）
+tests/                       13 个测试文件、42 条用例（tests/env.ts 注入 fetcher 与 fixture，setup.tsx 同时注册 jest-dom matcher）
 evidence/                     15 张截图（人眼辅助，不参与 AC 判定）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版

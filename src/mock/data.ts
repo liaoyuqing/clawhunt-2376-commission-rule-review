@@ -231,7 +231,7 @@ export const PENDING_VERSIONS: RuleVersion[] = [
 ];
 
 /*
- * 登录身份全部来自运行期 public/demo-config.json（src/config/demoConfig.ts 读取），
+ * 登录身份全部来自运行期 public/demo-config.json（src/config/loadDemoConfig.ts 读取），
  * 本文件不出现任何硬编码的用户 id / 姓名；属性为惰性 getter，启动加载配置后再取值。
  */
 

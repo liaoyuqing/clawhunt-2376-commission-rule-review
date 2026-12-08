@@ -1,16 +1,46 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { LoginPage } from './pages/LoginPage';
 import { ConfigErrorPage } from './pages/ConfigErrorPage';
 import { SessionContext } from './session';
+import { getDemoConfig, setDemoConfig } from './config/demoConfig';
+import { loadDemoConfig } from './config/loadDemoConfig';
 import { logout, restoreSession } from './auth/session';
 import type { CurrentUser } from './types';
 
-/** 应用路由：待审批列表页与版本审批详情页；入口先判运行期配置与登录会话。 */
-export function App({ configError = '' }: { configError?: string }) {
+/** 应用路由：启动先取运行期配置，再判登录会话。 */
+export function App({ configError: injectedError = '' }: { configError?: string }) {
   const [user, setUser] = useState<CurrentUser | null>(() => restoreSession());
+  const [configError, setConfigError] = useState(injectedError);
+  const [ready, setReady] = useState(
+    () => injectedError !== '' || getDemoConfig() !== null,
+  );
+
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    void loadDemoConfig().then(({ config, error }) => {
+      if (!alive) return;
+      if (config) setDemoConfig(config);
+      setConfigError(error);
+      setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+
+  if (!ready) {
+    return (
+      <div className="config-error-page" data-role="config-loading">
+        <div className="config-error-card">
+          <p>正在加载运行期配置…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (configError !== '') {
     return <ConfigErrorPage message={configError} />;
