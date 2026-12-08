@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-12-08T02:24:39.814Z",
+  "screenshot_count": 13,
+  "screenshots": [
+    "ac1-diff-added.png",
+    "ac1-diff-removed.png",
+    "ac1-diff-modified.png",
+    "ac1-diff-reordered.png",
+    "ac1-diff-overview.png",
+    "ac2-reject-empty-reason.png",
+    "ac2-reject-four-chars.png",
+    "ac2-reject-five-chars.png",
+    "ac3-submitter-view.png",
+    "ac3-submitter-action-bar.png",
+    "extra-reviewer-view.png",
+    "extra-readonly-view.png",
+    "extra-approvals-list.png"
+  ],
+  "ac_rows": [
+    {
+      "ac": "AC1",
+      "item": "新增差异分区",
+      "expected": "存在「新增」分区并可见 新增 行渲染",
+      "actual": "分区可见，条数徽标 1 条",
+      "evidence": "evidence/ac1-diff-added.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "删除差异分区",
+      "expected": "存在「删除」分区并可见 删除 行渲染",
+      "actual": "分区可见，条数徽标 1 条",
+      "evidence": "evidence/ac1-diff-removed.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "修改差异分区",
+      "expected": "存在「修改」分区并可见 修改 行渲染",
+      "actual": "分区可见，条数徽标 2 条",
+      "evidence": "evidence/ac1-diff-modified.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "仅调序差异分区",
+      "expected": "存在「仅调序」分区并可见 仅调序 行渲染",
+      "actual": "分区可见，条数徽标 1 条",
+      "evidence": "evidence/ac1-diff-reordered.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "四类差异分组顺序",
+      "expected": "渲染顺序为 新增 → 删除 → 修改 → 仅调序",
+      "actual": "实测顺序 added → removed → modified → reordered",
+      "evidence": "evidence/ac1-diff-overview.png"
+    },
+    {
+      "ac": "AC2",
+      "item": "驳回未填原因时确认按钮状态",
+      "expected": "「确认驳回」按钮 disabled，无法提交",
+      "actual": "disabled=true（文本域为空，未填任何原因）",
+      "evidence": "evidence/ac2-reject-empty-reason.png"
+    },
+    {
+      "ac": "AC2",
+      "item": "驳回原因不足 5 字时确认按钮状态",
+      "expected": "「确认驳回」按钮仍 disabled",
+      "actual": "disabled=true（已填 4 个字「原因不足」）",
+      "evidence": "evidence/ac2-reject-four-chars.png"
+    },
+    {
+      "ac": "AC2",
+      "item": "驳回原因达到 5 字后确认按钮状态",
+      "expected": "「确认驳回」按钮可点击",
+      "actual": "enabled=true（已填 5 个字「原因不足啊」）",
+      "evidence": "evidence/ac2-reject-five-chars.png"
+    },
+    {
+      "ac": "AC3",
+      "item": "提交人本人打开审批页时的操作按钮",
+      "expected": "不显示批准按钮（也不显示驳回），只显示撤回",
+      "actual": "批准按钮数=0，驳回按钮数=0，撤回按钮数=1，操作区模式=submitter",
+      "evidence": "evidence/ac3-submitter-view.png"
+    },
+    {
+      "ac": "AC3",
+      "item": "提交人本人底部操作区",
+      "expected": "操作区只有「撤回」按钮，没有批准与驳回",
+      "actual": "操作区可见按钮：撤回（批准/驳回均未渲染），提示：你是本版本的提交人，只能撤回，不能审批自己的版本。",
+      "evidence": "evidence/ac3-submitter-action-bar.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "审批人视角完整审批页",
+      "expected": "顶部版本信息 + 四类差异 + 右侧影响预估 + 底部批准/驳回",
+      "actual": "版本号 v3，影响预估总额变化 +66,644.00，说明「仅为试算，不产生记录」",
+      "evidence": "evidence/extra-reviewer-view.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "无审批权限用户视角",
+      "expected": "底部无任何操作按钮，提示「你当前无审批权限」",
+      "actual": "按钮数=0，提示「你当前无审批权限」",
+      "evidence": "evidence/extra-readonly-view.png"
+    },
+    {
+      "ac": "AC1",
+      "item": "待审批列表按提交时间升序",
+      "expected": "全部待审批版本按 submitted_at 升序展示",
+      "actual": "共 3 行，提交时间依次为 2026-11-20T03:40:00Z < 2026-11-25T09:05:00Z < 2026-11-28T06:30:00Z",
+      "evidence": "evidence/extra-approvals-list.png"
+    }
+  ]
+}
