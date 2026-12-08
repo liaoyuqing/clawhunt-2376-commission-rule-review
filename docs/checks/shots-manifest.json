@@ -30,18 +30,18 @@
     },
     {
       "file": "ac2-reject-empty-reason.png",
-      "bytes": 82385,
-      "sha256": "0f5c082c03ea518bb1a355e263487fe821956d5fb554e3497cb8207e326692da"
+      "bytes": 83363,
+      "sha256": "849ecd035a18871e1fa9b953b0a436aeb828e26320b509b79df66b94cd6a156c"
     },
     {
       "file": "ac2-reject-five-chars.png",
-      "bytes": 83617,
-      "sha256": "fc82190cbb70d313c19fefc81f2d8b529dca87bd67ab2d5011ee7998977def22"
+      "bytes": 83611,
+      "sha256": "244441565c2a060a492e41d197c589dd9039ba1a8a67793f48e0a4b374e2243a"
     },
     {
       "file": "ac2-reject-four-chars.png",
-      "bytes": 83201,
-      "sha256": "f727c44e25e0778a2f0ab8482c9cef54eb22df976f0f1194e8d2e136fb1c1abf"
+      "bytes": 84247,
+      "sha256": "e22b9e81594814e8e10eee0c8837acfcfec0780e6297b5a0812db92e21dc7789"
     },
     {
       "file": "ac3-other-approver.png",

@@ -1,12 +1,13 @@
 $ node node_modules/vite/bin/vite.js build
-[36mvite v5.4.8 [32mbuilding for production...[36m[39m
+
+vite v5.4.8 building for production...
 transforming...
-[32m✓[39m 48 modules transformed.
+✓ 48 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.40 kB[22m[1m[22m[2m │ gzip:  0.32 kB[22m
-[2mdist/[22m[35massets/index-CPxhXeBV.css  [39m[1m[2m 25.43 kB[22m[1m[22m[2m │ gzip:  4.94 kB[22m
-[2mdist/[22m[36massets/index-BB85P0SL.js   [39m[1m[2m189.77 kB[22m[1m[22m[2m │ gzip: 60.50 kB[22m
-[32m✓ built in 662ms[39m
+dist/index.html                   0.40 kB │ gzip:  0.32 kB
+dist/assets/index-CPxhXeBV.css   25.43 kB │ gzip:  4.94 kB
+dist/assets/index-B4kB4cuZ.js   190.36 kB │ gzip: 60.75 kB
+✓ built in 935ms
 
 EXIT=0

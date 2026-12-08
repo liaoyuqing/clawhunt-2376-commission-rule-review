@@ -18,5 +18,6 @@ $ node scripts/capture-evidence.mjs
   extra-approvals-list.png
 [evidence] 机器可读日志 → docs/checks/ac-evidence.log
 [evidence] AC 证据行 15 条
+[evidence] DOM 断言 → docs/checks/capture-report.json（15 张图）
 
 EXIT=0

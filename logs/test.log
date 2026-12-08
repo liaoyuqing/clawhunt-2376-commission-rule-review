@@ -1,74 +1,79 @@
 $ node node_modules/vitest/vitest.mjs run --reporter=verbose
 
-[7m[1m[36m RUN [39m[22m[27m [36mv2.1.3[39m [90m.[39m
+ RUN  v2.1.3 .
 
- [32m✓[39m tests/demo-users-env.test.tsx[2m > [22m演示身份环境变量（VITE_DEMO_*）[2m > [22m未配置时回落到演示默认值并 warn
- [32m✓[39m tests/demo-users-env.test.tsx[2m > [22m演示身份环境变量（VITE_DEMO_*）[2m > [22m配置后按环境变量取值
- [32m✓[39m tests/diff-rules.test.ts[2m > [22mdiff-rules.ts 兜底实现[2m > [22m产出新增 / 删除 / 修改 / 仅调序四类分组
- [32m✓[39m tests/diff-rules.test.ts[2m > [22mdiff-rules.ts 兜底实现[2m > [22m修改行带旧值 → 新值，且调序附注只出现在修改行
- [32m✓[39m tests/diff-rules.test.ts[2m > [22mdiff-rules.ts 兜底实现[2m > [22m阶梯与折扣系数以嵌套小表格行给出
- [32m✓[39m tests/diff-rules.test.ts[2m > [22mdiff-rules.ts 兜底实现[2m > [22m分组顺序常量为 新增 → 删除 → 修改 → 仅调序
- [32m✓[39m tests/diff-rules.test.ts[2m > [22mdiff-rules.ts 兜底实现[2m > [22m两版完全相同时产出空分组
- [32m✓[39m tests/modified-compare.test.tsx[2m > [22m修改行单元格级对比[2m > [22m逐字段显示旧值 → 新值，旧值带删除线样式
- [32m✓[39m tests/modified-compare.test.tsx[2m > [22m修改行单元格级对比[2m > [22m字段为空时显示破折号而不是空白
- [32m✓[39m tests/modified-compare.test.tsx[2m > [22m阶梯与折扣系数小表格[2m > [22m阶梯多出的一侧标「新增档位」
- [32m✓[39m tests/modified-compare.test.tsx[2m > [22m阶梯与折扣系数小表格[2m > [22malignTiers 按 from 对齐并标出新增档位
- [32m✓[39m tests/modified-compare.test.tsx[2m > [22m阶梯与折扣系数小表格[2m > [22malignDiscounts 一侧缺行时标「删除档位」
- [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m按 新增 → 删除 → 修改 → 仅调序 的顺序渲染四个分组
- [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m每组显示条数徽标，空组整组不渲染
- [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m新增行浅绿底、删除行浅红底并带标签
- [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m仅调序分组显示 旧序 → 新序
- [32m✓[39m tests/approvals-list.test.tsx[2m > [22m待审批列表页[2m > [22m按提交时间升序渲染全部待审批版本[33m 309[2mms[22m[39m
- [32m✓[39m tests/approvals-list.test.tsx[2m > [22m待审批列表页[2m > [22m列表项带提交人与提交时间，并给出变更条数
- [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与非提交人（AC3）[2m > [22mmock 数据里提交人与审核人不是同一个人
- [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m不显示批准与驳回按钮，只显示撤回提交[33m 349[2mms[22m[39m
- [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与非提交人（AC3）[2m > [22m?viewer=submitter：只有「撤回提交」，批准与驳回在 DOM 中不存在[33m 363[2mms[22m[39m
- [32m✓[39m tests/permission.test.tsx[2m > [22m只读用户[2m > [22m底部无操作按钮并提示无审批权限[33m 337[2mms[22m[39m
- [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m未确认前不调用接口[33m 455[2mms[22m[39m
- [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m显示可重试提示，批准按钮仍可点击[33m 471[2mms[22m[39m
- [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m提交人本人视角的按钮区标记为 submitter 模式，并说明审批由审核人执行
- [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与非提交人（AC3）[2m > [22m?viewer=other：非提交人但不是本版本审核人，同样看到批准与驳回
- [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m未填原因时确认按钮 disabled，填写后可用[33m 656[2mms[22m[39m
- [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与非提交人（AC3）[2m > [22m默认视角（?viewer 缺省）= 审核人：批准与驳回存在，撤回提交不存在
- [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m点击重试后重新拉取成功
- [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m确认后调用批准接口，弹窗文案含生效日期[33m 321[2mms[22m[39m
- [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m未填原因直接点击确认时接口零调用
- [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与非提交人（AC3）[2m > [22m三种视角下四类差异分区仍完整渲染（顺序 新增 → 删除 → 修改 → 仅调序）[33m 364[2mms[22m[39m
- [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m填写 5 字后确认会调用驳回接口[33m 503[2mms[22m[39m
+ ✓ tests/demo-users-env.test.tsx > 演示身份环境变量（VITE_DEMO_*） > 未配置时回落到演示默认值并 warn
+ ✓ tests/demo-users-env.test.tsx > 演示身份环境变量（VITE_DEMO_*） > 配置后按环境变量取值
+ ✓ tests/modified-compare.test.tsx > 修改行单元格级对比 > 逐字段显示旧值 → 新值，旧值带删除线样式
+ ✓ tests/modified-compare.test.tsx > 修改行单元格级对比 > 字段为空时显示破折号而不是空白
+ ✓ tests/modified-compare.test.tsx > 阶梯与折扣系数小表格 > 阶梯多出的一侧标「新增档位」
+ ✓ tests/modified-compare.test.tsx > 阶梯与折扣系数小表格 > alignTiers 按 from 对齐并标出新增档位
+ ✓ tests/modified-compare.test.tsx > 阶梯与折扣系数小表格 > alignDiscounts 一侧缺行时标「删除档位」
+ ✓ tests/diff-groups.test.tsx > 差异分组 > 按 新增 → 删除 → 修改 → 仅调序 的顺序渲染四个分组
+ ✓ tests/diff-groups.test.tsx > 差异分组 > 每组显示条数徽标，空组整组不渲染
+ ✓ tests/diff-groups.test.tsx > 差异分组 > 新增行浅绿底、删除行浅红底并带标签
+ ✓ tests/diff-groups.test.tsx > 差异分组 > 仅调序分组显示 旧序 → 新序
+ ✓ tests/reordered-purity.test.ts > 仅调序分组的纯度 > 真实 mock 两版：reordered 每一行字段全等，只有顺序变化
+ ✓ tests/reordered-purity.test.ts > 仅调序分组的纯度 > 调序行被改值后归入修改组，伪造的 reordered 分类会被自检拒绝
+ ✓ tests/approvals-list.test.tsx > 待审批列表页 > 按提交时间升序渲染全部待审批版本 309ms
+ ✓ tests/diff-rules.test.ts > diff-rules.ts 兜底实现 > 产出新增 / 删除 / 修改 / 仅调序四类分组
+ ✓ tests/diff-rules.test.ts > diff-rules.ts 兜底实现 > 修改行带旧值 → 新值，且调序附注只出现在修改行
+ ✓ tests/diff-rules.test.ts > diff-rules.ts 兜底实现 > 阶梯与折扣系数以嵌套小表格行给出
+ ✓ tests/diff-rules.test.ts > diff-rules.ts 兜底实现 > 分组顺序常量为 新增 → 删除 → 修改 → 仅调序
+ ✓ tests/diff-rules.test.ts > diff-rules.ts 兜底实现 > 两版完全相同时产出空分组
+ ✓ tests/ac3-submitter-view.test.tsx > 提交人与非提交人（AC3） > mock 数据里提交人与审核人不是同一个人
+ ✓ tests/approvals-list.test.tsx > 待审批列表页 > 列表项带提交人与提交时间，并给出变更条数
+ ✓ tests/submitter-view.test.tsx > 提交人本人视角（AC3） > 不显示批准与驳回按钮，只显示撤回提交 315ms
+ ✓ tests/ac3-submitter-view.test.tsx > 提交人与非提交人（AC3） > ?viewer=submitter：只有「撤回提交」，批准与驳回在 DOM 中不存在 341ms
+ ✓ tests/impact-failure.test.tsx > 影响预估失败 > 显示可重试提示，批准按钮仍可点击 436ms
+ ✓ tests/approve-flow.test.tsx > 批准二次确认 > 未确认前不调用接口 451ms
+ ✓ tests/permission.test.tsx > 只读用户 > 底部无操作按钮并提示无审批权限
+ ✓ tests/ac3-submitter-view.test.tsx > 提交人与非提交人（AC3） > ?viewer=other：非提交人但不是本版本审核人，同样看到批准与驳回
+ ✓ tests/ac3-submitter-view.test.tsx > 提交人与非提交人（AC3） > 默认视角（?viewer 缺省）= 审核人：批准与驳回存在，撤回提交不存在
+ ✓ tests/submitter-view.test.tsx > 提交人本人视角（AC3） > 提交人本人视角的按钮区标记为 submitter 模式，并说明审批由审核人执行
+ ✓ tests/reject-reason.test.tsx > 驳回原因必填（AC2） > 未填原因时确认按钮 disabled，填写后可用 650ms
+ ✓ tests/impact-failure.test.tsx > 影响预估失败 > 点击重试后重新拉取成功
+ ✓ tests/approve-flow.test.tsx > 批准二次确认 > 确认后调用批准接口，弹窗文案含生效日期 368ms
+ ✓ tests/reject-reason.test.tsx > 驳回原因必填（AC2） > 未填原因直接点击确认时接口零调用
+ ✓ tests/ac3-submitter-view.test.tsx > 提交人与非提交人（AC3） > 三种视角下四类差异分区仍完整渲染（顺序 新增 → 删除 → 修改 → 仅调序） 376ms
+ ✓ tests/reject-reason.test.tsx > 驳回原因必填（AC2） > 填写 5 字后确认会调用驳回接口 508ms
 
-[2m Test Files [22m [1m[32m11 passed[39m[22m[90m (11)[39m
-[2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
-[2m   Start at [22m 13:45:27
-[2m   Duration [22m 10.49s[2m (transform 1.65s, setup 0ms, collect 13.66s, tests 5.68s, environment 28.22s, prepare 3.31s)[22m
+ Test Files  12 passed (12)
+      Tests  35 passed (35)
+   Start at  14:04:49
+   Duration  9.12s (transform 794ms, setup 0ms, collect 11.51s, tests 5.67s, environment 18.88s, prepare 2.84s)
 
-[90mstderr[2m | tests/permission.test.tsx[22m[39m
+stderr | tests/permission.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/ac3-submitter-view.test.tsx[22m[39m
+stderr | tests/submitter-view.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/approvals-list.test.tsx[22m[39m
+stderr | tests/ac3-submitter-view.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/submitter-view.test.tsx[22m[39m
+stderr | tests/impact-failure.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/diff-groups.test.tsx[22m[39m
+stderr | tests/approvals-list.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/modified-compare.test.tsx[22m[39m
+stderr | tests/modified-compare.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/diff-rules.test.ts[22m[39m
+stderr | tests/diff-groups.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/impact-failure.test.tsx[22m[39m
+stderr | tests/reject-reason.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/approve-flow.test.tsx[22m[39m
+stderr | tests/approve-flow.test.tsx
 VITE_DEMO_* 未配置，使用演示默认值
 
-[90mstderr[2m | tests/reject-reason.test.tsx[22m[39m
+stderr | tests/reordered-purity.test.ts
+VITE_DEMO_* 未配置，使用演示默认值
+
+stderr | tests/diff-rules.test.ts
 VITE_DEMO_* 未配置，使用演示默认值
 
 EXIT=0

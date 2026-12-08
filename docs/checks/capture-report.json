@@ -1,0 +1,493 @@
+{
+  "generator": "scripts/capture-evidence.mjs",
+  "generated_at": "2026-12-08T06:04:44.989Z",
+  "count": 15,
+  "files": [
+    {
+      "file": "ac1-diff-added.png",
+      "view": "review?viewer=reviewer（默认审核人）",
+      "assertions": [
+        {
+          "name": "分组条数徽标",
+          "expected": "1 条",
+          "actual": "1 条",
+          "pass": true
+        },
+        {
+          "name": "分组内规则行数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "新增行带 diff-row-added",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "新增标签",
+          "expected": "新增",
+          "actual": "新增",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac1-diff-removed.png",
+      "view": "review?viewer=reviewer（默认审核人）",
+      "assertions": [
+        {
+          "name": "分组条数徽标",
+          "expected": "1 条",
+          "actual": "1 条",
+          "pass": true
+        },
+        {
+          "name": "分组内规则行数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "删除行带 diff-row-removed",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "删除行名称带删除线",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "删除标签",
+          "expected": "删除",
+          "actual": "删除",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac1-diff-modified.png",
+      "view": "review?viewer=reviewer（默认审核人）",
+      "assertions": [
+        {
+          "name": "分组条数徽标",
+          "expected": "2 条",
+          "actual": "2 条",
+          "pass": true
+        },
+        {
+          "name": "分组内规则行数",
+          "expected": "2",
+          "actual": "2",
+          "pass": true
+        },
+        {
+          "name": "r-001 基础比例旧值",
+          "expected": "300",
+          "actual": "300",
+          "pass": true
+        },
+        {
+          "name": "r-001 基础比例新值",
+          "expected": "320",
+          "actual": "320",
+          "pass": true
+        },
+        {
+          "name": "r-002 基础比例旧值",
+          "expected": "250",
+          "actual": "250",
+          "pass": true
+        },
+        {
+          "name": "r-002 基础比例新值",
+          "expected": "260",
+          "actual": "260",
+          "pass": true
+        },
+        {
+          "name": "阶梯新增档位标记数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "折扣系数旧值",
+          "expected": "95.00%",
+          "actual": "95.00%",
+          "pass": true
+        },
+        {
+          "name": "折扣系数新值",
+          "expected": "92.00%",
+          "actual": "92.00%",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac1-diff-reordered.png",
+      "view": "review?viewer=reviewer（默认审核人）",
+      "assertions": [
+        {
+          "name": "分组条数徽标",
+          "expected": "1 条",
+          "actual": "1 条",
+          "pass": true
+        },
+        {
+          "name": "分组内规则行数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "仅调序行顺序文案",
+          "expected": "旧序 3 → 新序 2",
+          "actual": "旧序 3 → 新序 2",
+          "pass": true
+        },
+        {
+          "name": "仅调序行内无字段级旧值",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "仅调序行内无字段级新值",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac1-diff-overview.png",
+      "view": "review?viewer=reviewer（默认审核人）",
+      "assertions": [
+        {
+          "name": "四组分区顺序",
+          "expected": "added,removed,modified,reordered",
+          "actual": "added,removed,modified,reordered",
+          "pass": true
+        },
+        {
+          "name": "四组条数",
+          "expected": "1/1/2/1",
+          "actual": "1/1/2/1",
+          "pass": true
+        },
+        {
+          "name": "影响预估说明",
+          "expected": "仅为试算，不产生记录",
+          "actual": "仅为试算，不产生记录",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac2-reject-empty-reason.png",
+      "view": "review?viewer=reviewer（驳回弹层）",
+      "assertions": [
+        {
+          "name": "确认驳回按钮 disabled",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "原因文本长度",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "错误文案",
+          "expected": "请填写驳回原因（5–500 字）",
+          "actual": "请填写驳回原因（5–500 字）",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac2-reject-four-chars.png",
+      "view": "review?viewer=reviewer（驳回弹层）",
+      "assertions": [
+        {
+          "name": "确认驳回按钮 disabled",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "原因文本长度",
+          "expected": "4",
+          "actual": "4",
+          "pass": true
+        },
+        {
+          "name": "错误文案",
+          "expected": "驳回原因至少 5 个字，当前 4 个字",
+          "actual": "驳回原因至少 5 个字，当前 4 个字",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac2-reject-five-chars.png",
+      "view": "review?viewer=reviewer（驳回弹层）",
+      "assertions": [
+        {
+          "name": "确认驳回按钮 disabled",
+          "expected": "false",
+          "actual": "false",
+          "pass": true
+        },
+        {
+          "name": "原因文本长度",
+          "expected": "5",
+          "actual": "5",
+          "pass": true
+        },
+        {
+          "name": "错误文案为空",
+          "expected": "",
+          "actual": "",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac3-submitter-view.png",
+      "view": "review?viewer=submitter",
+      "assertions": [
+        {
+          "name": "批准按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "驳回按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "撤回提交按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "提交人",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        },
+        {
+          "name": "审核人",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
+        {
+          "name": "操作区模式",
+          "expected": "submitter",
+          "actual": "submitter",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac3-submitter-action-bar.png",
+      "view": "review?viewer=submitter（底部操作区）",
+      "assertions": [
+        {
+          "name": "操作区内批准按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "操作区内撤回按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "提交人提示行",
+          "expected": "你是本单提交人，审批操作由审核人 王磊 执行。",
+          "actual": "你是本单提交人，审批操作由审核人 王磊 执行。",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac3-submitter-sole-action.png",
+      "view": "review?viewer=submitter（底部近景）",
+      "assertions": [
+        {
+          "name": "批准按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "驳回按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "驳回原因输入框数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "撤回提交按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "提交人提示行",
+          "expected": "你是本单提交人，审批操作由审核人 王磊 执行。",
+          "actual": "你是本单提交人，审批操作由审核人 王磊 执行。",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "ac3-other-approver.png",
+      "view": "review?viewer=other（第三审批人）",
+      "assertions": [
+        {
+          "name": "批准按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "驳回按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "撤回提交按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "操作区模式",
+          "expected": "approver",
+          "actual": "approver",
+          "pass": true
+        },
+        {
+          "name": "提交人",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "extra-reviewer-view.png",
+      "view": "review（默认审核人）",
+      "assertions": [
+        {
+          "name": "批准按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "驳回按钮数",
+          "expected": "1",
+          "actual": "1",
+          "pass": true
+        },
+        {
+          "name": "版本号",
+          "expected": "v3",
+          "actual": "v3",
+          "pass": true
+        },
+        {
+          "name": "影响预估总额变化",
+          "expected": "+66,644.00",
+          "actual": "+66,644.00",
+          "pass": true
+        },
+        {
+          "name": "受影响业务员数",
+          "expected": "42",
+          "actual": "42",
+          "pass": true
+        },
+        {
+          "name": "受影响合同数",
+          "expected": "317",
+          "actual": "317",
+          "pass": true
+        },
+        {
+          "name": "影响预估说明",
+          "expected": "仅为试算，不产生记录",
+          "actual": "仅为试算，不产生记录",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "extra-readonly-view.png",
+      "view": "review?viewer=viewer（只读）",
+      "assertions": [
+        {
+          "name": "操作区内按钮数",
+          "expected": "0",
+          "actual": "0",
+          "pass": true
+        },
+        {
+          "name": "只读提示",
+          "expected": "你当前无审批权限",
+          "actual": "你当前无审批权限",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "extra-approvals-list.png",
+      "view": "commission/approvals",
+      "assertions": [
+        {
+          "name": "待审批行数",
+          "expected": "3",
+          "actual": "3",
+          "pass": true
+        },
+        {
+          "name": "提交时间升序",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        },
+        {
+          "name": "提交时间个数与行数一致",
+          "expected": "true",
+          "actual": "true",
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

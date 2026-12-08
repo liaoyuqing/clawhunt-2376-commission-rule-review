@@ -9,9 +9,11 @@
  *   1. 起 vite dev server（本机回环地址）；
  *   2. 用 Playwright 打开页面，等待差异分组渲染完成；
  *   3. 逐张截图存到 evidence/；
- *   4. 同时输出机器可读证据日志 docs/checks/ac-evidence.log。
+ *   4. 抓图的同时把该图要证明的 DOM 断言写入 docs/checks/capture-report.json，
+ *      并输出机器可读证据日志 docs/checks/ac-evidence.log。
  *
- * 截图为真实渲染结果，不是手工拼图。
+ * 截图为真实渲染结果，不是手工拼图；capture-report.json 记录的是抓图瞬间从
+ * 真实 DOM 读到的值，用来证明「画面内容等于所声称状态」，而不只是文件没被替换。
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -69,10 +71,25 @@ function startVite() {
 const REVIEW_URL = BASE + '/commission/rules/versions/ver-003/review';
 const LIST_URL = BASE + '/commission/approvals';
 
-/** 证据行。 */
+/** 证据行（ac-evidence.log）。 */
 const lines = [];
 function logRow(row) {
   lines.push(row);
+}
+
+/** 抓图时记录的 DOM 断言（capture-report.json）。 */
+const report = [];
+
+/** 一条断言：expected 与 actual 都转成字符串，严格相等才算 pass。 */
+function assertion(name, expected, actual) {
+  const e = String(expected);
+  const a = String(actual);
+  return { name, expected: e, actual: a, pass: e === a };
+}
+
+/** 记录一张图的断言。 */
+function record(file, view, pairs) {
+  report.push({ file, view, assertions: pairs.map((p) => assertion(p[0], p[1], p[2])) });
 }
 
 /** 读取文本。 */
@@ -130,17 +147,56 @@ async function main() {
       await el.scrollIntoViewIfNeeded();
       await el.screenshot({ path: path.join(OUT_DIR, g.file) });
       shots.push(g.file);
-      const count = await page.$eval(
+      const count = (await page.$eval(
         '[data-diff-section="' + g.group + '"] [data-role="group-count"]',
         (e) => e.textContent,
-      );
+      )) || '';
       logRow({
         ac: 'AC1',
         item: g.label + '差异分区',
         expected: '存在「' + g.label + '」分区并可见 ' + g.label + ' 行渲染',
-        actual: '分区可见，条数徽标 ' + (count || '').trim(),
+        actual: '分区可见，条数徽标 ' + count.trim(),
         evidence: 'evidence/' + g.file,
       });
+
+      const countText = count.trim();
+      const rowSelector = '[data-diff-section="' + g.group + '"] [data-rule-id]';
+      const rowCount = await countOf(page, rowSelector);
+      const pairs = [
+        ['分组条数徽标', g.group === 'modified' ? '2 条' : '1 条', countText],
+        ['分组内规则行数', g.group === 'modified' ? '2' : '1', rowCount],
+      ];
+      if (g.group === 'added') {
+        pairs.push(['新增行带 diff-row-added', 'true', (await countOf(page, '[data-diff-section="added"] .diff-row-added')) === 1]);
+        pairs.push(['新增标签', '新增', await textOf(page, '[data-diff-section="added"] .diff-tag-added')]);
+      }
+      if (g.group === 'removed') {
+        pairs.push(['删除行带 diff-row-removed', 'true', (await countOf(page, '[data-diff-section="removed"] .diff-row-removed')) === 1]);
+        pairs.push(['删除行名称带删除线', 'true', (await countOf(page, '[data-diff-section="removed"] .diff-name-strike')) === 1]);
+        pairs.push(['删除标签', '删除', await textOf(page, '[data-diff-section="removed"] .diff-tag-removed')]);
+      }
+      if (g.group === 'modified') {
+        pairs.push(['r-001 基础比例旧值', '300', await textOf(page, '[data-rule-id="r-001"] [data-field="base_rate"] [data-role="old"]')]);
+        pairs.push(['r-001 基础比例新值', '320', await textOf(page, '[data-rule-id="r-001"] [data-field="base_rate"] [data-role="new"]')]);
+        pairs.push(['r-002 基础比例旧值', '250', await textOf(page, '[data-rule-id="r-002"] [data-field="base_rate"] [data-role="old"]')]);
+        pairs.push(['r-002 基础比例新值', '260', await textOf(page, '[data-rule-id="r-002"] [data-field="base_rate"] [data-role="new"]')]);
+        pairs.push(['阶梯新增档位标记数', '1', await countOf(page, '[data-rule-id="r-001"] [data-marker="新增档位"]')]);
+        const discount = await page.$eval(
+          '[data-rule-id="r-001"] [data-mini-table="discounts"] tbody tr:nth-child(2)',
+          (tr) => {
+            const cells = Array.from(tr.querySelectorAll('td'));
+            return [cells[1] ? cells[1].textContent.trim() : '', cells[2] ? cells[2].textContent.trim() : ''];
+          },
+        );
+        pairs.push(['折扣系数旧值', '95.00%', discount[0]]);
+        pairs.push(['折扣系数新值', '92.00%', discount[1]]);
+      }
+      if (g.group === 'reordered') {
+        pairs.push(['仅调序行顺序文案', '旧序 3 → 新序 2', await textOf(page, '[data-diff-section="reordered"] [data-role="order"]')]);
+        pairs.push(['仅调序行内无字段级旧值', '0', await countOf(page, '[data-diff-section="reordered"] [data-role="old"]')]);
+        pairs.push(['仅调序行内无字段级新值', '0', await countOf(page, '[data-diff-section="reordered"] [data-role="new"]')]);
+      }
+      record(g.file, 'review?viewer=reviewer（默认审核人）', pairs);
     }
 
     // 整页差异视图（辅助说明四类同屏）
@@ -153,11 +209,26 @@ async function main() {
       actual: '实测顺序 ' + groupOrder.join(' → '),
       evidence: 'evidence/ac1-diff-overview.png',
     });
+    const overviewCounts = [];
+    for (const g of groupShots) {
+      overviewCounts.push((await textOf(page, '[data-diff-section="' + g.group + '"] [data-role="group-count"]')).replace(' 条', ''));
+    }
+    record('ac1-diff-overview.png', 'review?viewer=reviewer（默认审核人）', [
+      ['四组分区顺序', 'added,removed,modified,reordered', groupOrder.join(',')],
+      ['四组条数', '1/1/2/1', overviewCounts.join('/')],
+      ['影响预估说明', '仅为试算，不产生记录', await textOf(page, '[data-role="impact-note"]')],
+    ]);
 
     // ---------- AC2：驳回未填原因无法提交 ----------
     await page.click('[data-role="reject-btn"]');
     await page.waitForSelector('[data-role="reject-dialog"]');
+    // 让空文本域失焦，触发一次 touched，错误文案随截图一起可见
+    await page.locator('[data-role="reject-reason"]').focus();
+    await page.locator('[data-role="reject-reason"]').blur();
+    await page.waitForSelector('[data-role="reject-reason-error"]');
+    const emptyError = await textOf(page, '[data-role="reject-reason-error"]');
     const disabledEmpty = await page.$eval('[data-role="reject-confirm"]', (e) => e.disabled);
+    const emptyLength = await page.$eval('[data-role="reject-reason"]', (e) => e.value.length);
     await page.screenshot({ path: path.join(OUT_DIR, 'ac2-reject-empty-reason.png') });
     shots.push('ac2-reject-empty-reason.png');
     logRow({
@@ -167,10 +238,19 @@ async function main() {
       actual: 'disabled=' + String(disabledEmpty) + '（文本域为空，未填任何原因）',
       evidence: 'evidence/ac2-reject-empty-reason.png',
     });
+    record('ac2-reject-empty-reason.png', 'review?viewer=reviewer（驳回弹层）', [
+      ['确认驳回按钮 disabled', 'true', disabledEmpty],
+      ['原因文本长度', '0', emptyLength],
+      ['错误文案', '请填写驳回原因（5–500 字）', emptyError],
+    ]);
 
     // 填 4 个字仍不可提交
     await page.fill('[data-role="reject-reason"]', '原因不足');
+    await page.locator('[data-role="reject-reason"]').focus();
+    await page.locator('[data-role="reject-reason"]').blur();
+    const fourError = await textOf(page, '[data-role="reject-reason-error"]');
     const disabledFour = await page.$eval('[data-role="reject-confirm"]', (e) => e.disabled);
+    const fourLength = await page.$eval('[data-role="reject-reason"]', (e) => e.value.length);
     await page.screenshot({ path: path.join(OUT_DIR, 'ac2-reject-four-chars.png') });
     shots.push('ac2-reject-four-chars.png');
     logRow({
@@ -180,10 +260,17 @@ async function main() {
       actual: 'disabled=' + String(disabledFour) + '（已填 4 个字「原因不足」）',
       evidence: 'evidence/ac2-reject-four-chars.png',
     });
+    record('ac2-reject-four-chars.png', 'review?viewer=reviewer（驳回弹层）', [
+      ['确认驳回按钮 disabled', 'true', disabledFour],
+      ['原因文本长度', '4', fourLength],
+      ['错误文案', '驳回原因至少 5 个字，当前 4 个字', fourError],
+    ]);
 
     // 填 5 个字后可提交
     await page.fill('[data-role="reject-reason"]', '原因不足啊');
     const enabledFive = await page.$eval('[data-role="reject-confirm"]', (e) => !e.disabled);
+    const fiveLength = await page.$eval('[data-role="reject-reason"]', (e) => e.value.length);
+    const fiveError = await textOf(page, '[data-role="reject-reason-error"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'ac2-reject-five-chars.png') });
     shots.push('ac2-reject-five-chars.png');
     logRow({
@@ -193,6 +280,11 @@ async function main() {
       actual: 'enabled=' + String(enabledFive) + '（已填 5 个字「原因不足啊」）',
       evidence: 'evidence/ac2-reject-five-chars.png',
     });
+    record('ac2-reject-five-chars.png', 'review?viewer=reviewer（驳回弹层）', [
+      ['确认驳回按钮 disabled', 'false', !enabledFive],
+      ['原因文本长度', '5', fiveLength],
+      ['错误文案为空', '', fiveError],
+    ]);
 
     // 关闭弹层
     await page.click('[data-role="reject-cancel"]');
@@ -204,6 +296,9 @@ async function main() {
     const rejectCount = await countOf(page, '[data-role="reject-btn"]');
     const withdrawCount = await countOf(page, '[data-role="withdraw-btn"]');
     const actionMode = await page.$eval('[data-role="action-bar"]', (e) => e.getAttribute('data-action-mode'));
+    const submitterName = await textOf(page, '[data-role="meta-submitter"]');
+    const reviewerName = await textOf(page, '[data-role="meta-reviewer"]');
+    const hintText = await textOf(page, '[data-role="submitter-hint"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'ac3-submitter-view.png'), fullPage: true });
     shots.push('ac3-submitter-view.png');
     logRow({
@@ -217,6 +312,14 @@ async function main() {
         '，操作区模式=' + actionMode,
       evidence: 'evidence/ac3-submitter-view.png',
     });
+    record('ac3-submitter-view.png', 'review?viewer=submitter', [
+      ['批准按钮数', '0', approveCount],
+      ['驳回按钮数', '0', rejectCount],
+      ['撤回提交按钮数', '1', withdrawCount],
+      ['提交人', '李哲', submitterName],
+      ['审核人', '王磊', reviewerName],
+      ['操作区模式', 'submitter', actionMode],
+    ]);
 
     // 提交人视角的底部操作区单独截图，便于逐张描述
     const bar = await page.$('[data-role="action-bar"]');
@@ -224,19 +327,23 @@ async function main() {
       await bar.scrollIntoViewIfNeeded();
       await bar.screenshot({ path: path.join(OUT_DIR, 'ac3-submitter-action-bar.png') });
       shots.push('ac3-submitter-action-bar.png');
+      const barApprove = await countOf(page, '[data-role="action-bar"] [data-role="approve-btn"]');
+      const barWithdraw = await countOf(page, '[data-role="action-bar"] [data-role="withdraw-btn"]');
       logRow({
         ac: 'AC3',
         item: '提交人本人底部操作区',
         expected: '操作区只有「撤回提交」按钮，没有批准与驳回',
-        actual: '操作区可见按钮：撤回提交（批准/驳回均未渲染），提示：' + (await textOf(page, '[data-role="submitter-hint"]')),
+        actual: '操作区可见按钮：撤回提交（批准/驳回均未渲染），提示：' + hintText,
         evidence: 'evidence/ac3-submitter-action-bar.png',
       });
+      record('ac3-submitter-action-bar.png', 'review?viewer=submitter（底部操作区）', [
+        ['操作区内批准按钮数', '0', barApprove],
+        ['操作区内撤回按钮数', '1', barWithdraw],
+        ['提交人提示行', '你是本单提交人，审批操作由审核人 王磊 执行。', hintText],
+      ]);
     }
 
     // 提交人视角的近景对照图：底部整条操作区 + 顶部提交人/审核人是两个人
-    const submitterName = await textOf(page, '[data-role="meta-submitter"]');
-    const reviewerName = await textOf(page, '[data-role="meta-reviewer"]');
-    const hintText = await textOf(page, '[data-role="submitter-hint"]');
     const reasonInputs = await countOf(page, '[data-role="reject-reason"]');
     await page.setViewportSize({ width: 1440, height: 720 });
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -254,6 +361,13 @@ async function main() {
         '，说明行「' + hintText + '」',
       evidence: 'evidence/ac3-submitter-sole-action.png',
     });
+    record('ac3-submitter-sole-action.png', 'review?viewer=submitter（底部近景）', [
+      ['批准按钮数', '0', approveCount],
+      ['驳回按钮数', '0', rejectCount],
+      ['驳回原因输入框数', '0', reasonInputs],
+      ['撤回提交按钮数', '1', withdrawCount],
+      ['提交人提示行', '你是本单提交人，审批操作由审核人 王磊 执行。', hintText],
+    ]);
     await page.setViewportSize({ width: 1440, height: 1000 });
 
     // ---------- AC3 反面：非提交人（未绑定为审核人）同样能审批 ----------
@@ -276,36 +390,63 @@ async function main() {
         '，操作区模式=' + otherMode,
       evidence: 'evidence/ac3-other-approver.png',
     });
+    record('ac3-other-approver.png', 'review?viewer=other（第三审批人）', [
+      ['批准按钮数', '1', otherApprove],
+      ['驳回按钮数', '1', otherReject],
+      ['撤回提交按钮数', '0', otherWithdraw],
+      ['操作区模式', 'approver', otherMode],
+      ['提交人', '李哲', await textOf(page, '[data-role="meta-submitter"]')],
+    ]);
 
     // ---------- 补充证据：审批人视角 / 只读视角 / 列表页 ----------
     await page.goto(REVIEW_URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="approve-btn"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-reviewer-view.png'), fullPage: true });
     shots.push('extra-reviewer-view.png');
+    const reviewerApprove = await countOf(page, '[data-role="approve-btn"]');
+    const reviewerReject = await countOf(page, '[data-role="reject-btn"]');
+    const versionNo = await textOf(page, '[data-role="meta-version"]');
+    const impactDelta = await textOf(page, '[data-role="impact-delta"]');
+    const impactSales = await textOf(page, '[data-role="impact-salespersons"]');
+    const impactContracts = await textOf(page, '[data-role="impact-contracts"]');
+    const impactNote = await textOf(page, '[data-role="impact-note"]');
     logRow({
       ac: 'AC1',
       item: '审批人视角完整审批页',
       expected: '顶部版本信息 + 四类差异 + 右侧影响预估 + 底部批准/驳回',
       actual:
-        '版本号 ' + (await textOf(page, '[data-role="meta-version"]')) +
-        '，影响预估总额变化 ' + (await textOf(page, '[data-role="impact-delta"]')) +
-        '，说明「' + (await textOf(page, '[data-role="impact-note"]')) + '」',
+        '版本号 ' + versionNo +
+        '，影响预估总额变化 ' + impactDelta +
+        '，说明「' + impactNote + '」',
       evidence: 'evidence/extra-reviewer-view.png',
     });
+    record('extra-reviewer-view.png', 'review（默认审核人）', [
+      ['批准按钮数', '1', reviewerApprove],
+      ['驳回按钮数', '1', reviewerReject],
+      ['版本号', 'v3', versionNo],
+      ['影响预估总额变化', '+66,644.00', impactDelta],
+      ['受影响业务员数', '42', impactSales],
+      ['受影响合同数', '317', impactContracts],
+      ['影响预估说明', '仅为试算，不产生记录', impactNote],
+    ]);
 
     await page.goto(REVIEW_URL + '?viewer=viewer', { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="action-bar"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-readonly-view.png') });
     shots.push('extra-readonly-view.png');
+    const readonlyButtons = await countOf(page, '[data-role="action-bar"] button');
+    const readonlyTip = await textOf(page, '[data-role="readonly-tip"]');
     logRow({
       ac: 'AC1',
       item: '无审批权限用户视角',
       expected: '底部无任何操作按钮，提示「你当前无审批权限」',
-      actual:
-        '按钮数=' + (await countOf(page, '[data-role="action-bar"] button')) +
-        '，提示「' + (await textOf(page, '[data-role="readonly-tip"]')) + '」',
+      actual: '按钮数=' + readonlyButtons + '，提示「' + readonlyTip + '」',
       evidence: 'evidence/extra-readonly-view.png',
     });
+    record('extra-readonly-view.png', 'review?viewer=viewer（只读）', [
+      ['操作区内按钮数', '0', readonlyButtons],
+      ['只读提示', '你当前无审批权限', readonlyTip],
+    ]);
 
     await page.goto(LIST_URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="approvals-table"]');
@@ -317,15 +458,21 @@ async function main() {
         submittedAt: e.querySelector('[data-role="cell-submitted-at"]')?.textContent ?? '',
       })),
     );
+    const listTimes = listRows.map((r) => r.submittedAt.trim());
+    const ascending = listTimes.every((t, i) => i === 0 || listTimes[i - 1] <= t);
     logRow({
       ac: 'AC1',
       item: '待审批列表按提交时间升序',
       expected: '全部待审批版本按 submitted_at 升序展示',
       actual:
-        '共 ' + listRows.length + ' 行，提交时间依次为 ' +
-        listRows.map((r) => r.submittedAt).join(' < '),
+        '共 ' + listRows.length + ' 行，提交时间依次为 ' + listTimes.join(' < '),
       evidence: 'evidence/extra-approvals-list.png',
     });
+    record('extra-approvals-list.png', 'commission/approvals', [
+      ['待审批行数', '3', listRows.length],
+      ['提交时间升序', 'true', ascending],
+      ['提交时间个数与行数一致', 'true', listTimes.length === listRows.length],
+    ]);
 
     // ---------- 写机器可读证据日志 ----------
     const header =
@@ -351,10 +498,32 @@ async function main() {
     };
     await fs.writeFile(path.join(LOG_DIR, 'ac-evidence.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
+    // ---------- 抓图时的 DOM 断言 ----------
+    const captureReport = {
+      generator: 'scripts/capture-evidence.mjs',
+      generated_at: new Date().toISOString(),
+      count: report.length,
+      files: report,
+    };
+    await fs.writeFile(path.join(LOG_DIR, 'capture-report.json'), JSON.stringify(captureReport, null, 2) + '\n', 'utf8');
+
     console.log('[evidence] 截图 ' + shots.length + ' 张 → evidence/');
     for (const s of shots) console.log('  ' + s);
     console.log('[evidence] 机器可读日志 → docs/checks/ac-evidence.log');
     console.log('[evidence] AC 证据行 ' + lines.length + ' 条');
+    console.log('[evidence] DOM 断言 → docs/checks/capture-report.json（' + report.length + ' 张图）');
+
+    const failed = report.filter((f) => f.assertions.some((a) => !a.pass));
+    if (failed.length > 0) {
+      for (const f of failed) {
+        for (const a of f.assertions.filter((x) => !x.pass)) {
+          console.error(
+            '[evidence] ASSERT FAIL ' + f.file + ' · ' + a.name + ' 期望=' + a.expected + ' 实测=' + a.actual,
+          );
+        }
+      }
+      throw new Error('有断言未通过：' + failed.map((f) => f.file).join(', '));
+    }
   } finally {
     if (browser) await browser.close();
     vite.kill('SIGTERM');

@@ -56,7 +56,7 @@ npm test
 # 生产构建
 npm run build
 
-# 离线校验 15 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
+# 离线校验 15 张证据截图（字节数 + SHA-256 + 抓图时记录的 DOM 断言，不需要浏览器）
 npm run verify:shots
 
 # 可选：重新生成证据截图（需要 Playwright + Chromium，会自己起 dev server）
@@ -69,13 +69,19 @@ npm run shots:manifest
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：11 个文件 33 条
+npm test             # 2. 组件测试：12 个文件 35 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
-npm run verify:shots # 5. 校验 15 张证据截图与 shots-manifest.json 一致
+npm run verify:shots # 5. 校验 15 张证据截图（hash + 抓图时的 DOM 断言）
 ```
 
-五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `15/15 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
+五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库），做三段校验：
+
+1. **文件本身**：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json`；
+2. **画面内容**：逐张核对 `docs/checks/capture-report.json` 里抓图瞬间从真实 DOM 读到的断言（如「批准按钮数 = 0」「确认驳回 disabled = true」），要求每条 `pass=true` 且 `expected === actual`；
+3. **对应关系**：manifest 与 capture-report 的文件名一一对应，不多不少。
+
+全对时打印 `15/15 evidence files verified（hash + DOM assertions）` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
 
 ### 2.2 环境变量（演示身份）
 
@@ -106,11 +112,11 @@ cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默�
 
 ## 3. 逐条测试与预期输出
 
-共 11 个测试文件、33 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 12 个测试文件、35 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
- Test Files  11 passed (11)
-      Tests  33 passed (33)
+ Test Files  12 passed (12)
+      Tests  35 passed (35)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -150,6 +156,8 @@ cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默�
 | 31 | `tests/ac3-submitter-view.test.tsx` | `?viewer=other`：非提交人但不是本版本审核人，同样看到批准与驳回 | 陈可 id 既不是提交人也不是 `reviewer`；「批准」「驳回」存在，「撤回提交」查不到 | AC3（证明审批权只由「非提交人 + 权限位」决定，不绑定特定审计人）|
 | 32 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 未配置时回落到默认值并 warn | 三个演示身份 id 均非空且互不相同；`console.warn` 收到「VITE_DEMO_* 未配置，使用演示默认值」 | 安全要求「配置只从环境变量读取」，缺失时行为可预期 |
 | 33 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 配置后按环境变量取值 | 六个变量分别注入后，`demoSubmitter` / `demoReviewer` / `demoOther` 的 id 与名字逐项相等 | 安全要求「身份与配置来自环境变量，不硬编码」 |
+| 34 | `tests/reordered-purity.test.ts` | 仅调序组每一行字段值与旧版逐字相同，只有顺序变化 | `r-003` 的 `scalarsEqual` 与 `nestedEqual` 均为 true，`order_index` 3→2，且不同时出现在修改组 | AC1「仅调整顺序」的定义（reordered 行不允许夹带改值） |
+| 35 | `tests/reordered-purity.test.ts` | 调序行被改值后归入修改组，伪造的 reordered 分类被自检拒绝 | 把 `r-003.base_rate` 改成 260 后：reordered 不含它、modified 含它且附注「旧序 3 → 新序 2」；硬塞进 reordered 时 `assertDiffClassification` 抛错 `/仅调序/` | AC1 + 5.3.1 分类自检 |
 
 真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` / `npm run verify:shots` 的原始输出，末尾带真实 EXIT）。
 
@@ -178,14 +186,15 @@ src/
   session.tsx                   当前用户上下文（mock，对接 S2-IAM）
   config/demoUsers.ts           演示身份：只从 VITE_DEMO_* 读取，缺失回落默认值
   vite-env.d.ts                 Vite 环境变量类型声明
-tests/                       11 个测试文件、33 条用例（setup.tsx 同时注册 jest-dom matcher）
-scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用）
-scripts/verify-shots.mjs       离线校验截图完整性（字节数 + SHA-256，无第三方依赖）
+tests/                       12 个测试文件、35 条用例（setup.tsx 同时注册 jest-dom matcher）
+scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用；抓图时同步记录 DOM 断言）
+scripts/verify-shots.mjs       离线校验证据链（字节数 + SHA-256 + capture-report 的 DOM 断言，无第三方依赖）
 scripts/update-shots-manifest.mjs 重出截图后重算 manifest（同样只用 Node 标准库）
 evidence/                     15 张截图（随仓库提交的证据产物）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版
 docs/checks/shots-manifest.json 15 张截图的字节数与 SHA-256 清单
+docs/checks/capture-report.json 15 张截图抓图瞬间的 DOM 断言（expected / actual / pass）
 logs/                         真实测试日志（含 verify-shots.log）
 ```
 
@@ -233,6 +242,12 @@ logs/                         真实测试日志（含 verify-shots.log）
 3. 字段全等但 `order_index` 不同 → **仅调序**。
 4. 渲染顺序固定：新增 → 删除 → 修改 → 仅调序；空组整组不渲染。
 
+### 5.3.1 「仅调序」纯度自检
+
+「仅调序」的定义是**该行全部字段值（标量、阶梯、折扣）与旧版逐字相同，只有顺序变化**；字段有任何差异就必须落到「修改」组，调序信息降级为 `orderNote` 附注。
+
+`src/utils/diff-rules.ts` 在 `diffRules()` 返回前调用 `assertDiffClassification()` 做反向校验：reordered 行若存在字段差异、或顺序其实没变，直接抛错；modified 行若没有任何字段差异也抛错。这样错误分类会在单测与运行时立刻暴露，而不是等到看截图才发现。对应单测见第 3 节第 34–35 条。
+
 ### 5.4 影响预估口径
 
 - 总额变化 = 新版本 90 天试算回款 − 旧版本 90 天试算回款，正数绿色带 `+`、负数红色、为零显示「无变化」。
@@ -277,14 +292,14 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ## 8. 证据（截图）
 
-15 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
+15 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（字节数 + SHA-256 + 抓图时记录的 DOM 断言，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图）；抓图的同时脚本从真实 DOM 读取该图要证明的状态，写入 `docs/checks/capture-report.json`。`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
 
 | 文件 | 画面状态 |
 | --- | --- |
 | `ac1-diff-added.png` | 「新增」分区：1 条，示例会员·转介绍提成整行浅绿底 + 绿条 + 「新增」标签 |
 | `ac1-diff-removed.png` | 「删除」分区：1 条，示例渠道·维保费提成整行浅红底 + 红条 + 「删除」标签，名称带删除线 |
 | `ac1-diff-modified.png` | 「修改」分区：2 条，逐字段「旧值 → 新值」，阶梯与折扣系数为小表格，多出的档位标「新增档位」 |
-| `ac1-diff-reordered.png` | 「仅调序」分区：1 条，紧凑列表显示「旧序 3 → 新序 2」 |
+| `ac1-diff-reordered.png` | 「仅调序」分区：1 条（字段值与旧版逐字相同，仅顺序 3→2），紧凑列表显示「旧序 3 → 新序 2」 |
 | `ac1-diff-overview.png` | 整页差异视图，四类分区同屏，顺序为 新增 → 删除 → 修改 → 仅调序 |
 | `ac2-reject-empty-reason.png` | 驳回弹层，原因文本域为空，「确认驳回」按钮为禁用态 |
 | `ac2-reject-four-chars.png` | 驳回弹层，已填 4 个字，「确认驳回」仍为禁用态 |
@@ -301,20 +316,32 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ### 8.1 证据完整性校验（离线）
 
-`docs/checks/shots-manifest.json` 记录 15 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
+证据链分两层校验，两层都在标准五步的第 5 步里，不需要浏览器：
+
+1. **文件层**：`docs/checks/shots-manifest.json` 记录 15 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）；
+2. **内容层**：`docs/checks/capture-report.json` 记录抓图瞬间从真实 DOM 读到的断言，每张图一组 `{name, expected, actual, pass}`，覆盖该图要证明的状态（例：`ac3-submitter-view.png` → 批准按钮数 0、撤回按钮数 1、提交人 李哲、审核人 王磊；`ac2-reject-four-chars.png` → 确认驳回 disabled=true、原因长度 4、错误文案「驳回原因至少 5 个字，当前 4 个字」；`ac1-diff-overview.png` → 四组顺序与条数 1/1/2/1）。
+
+`verify:shots` 同时检查两层，并检查两份清单的文件名一一对应。校验命令与预期输出：
 
 ```bash
 $ npm run verify:shots
 [verify-shots] manifest: docs/checks/shots-manifest.json（15 条）
-[verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6…
-…（共 15 行 OK）
-15/15 evidence files verified
+[verify-shots] report:   docs/checks/capture-report.json（15 条）
+[verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6… DOM 断言 4 条
+…（共 15 行 OK，每行都带 DOM 断言条数）
+15/15 evidence files verified（hash + DOM assertions）
 EXIT=0
 ```
 
-重新生成过截图后必须先跑 `npm run shots:manifest` 重算 `bytes` 与 `sha256`，再跑 `npm run verify:shots`；两者顺序反了会按设计报差异（这是校验器工作正常的证据，不是缺陷）。
+重新生成过截图后必须先跑 `npm run shots:manifest` 重算 `bytes` 与 `sha256`，再跑 `npm run verify:shots`；两者顺序反了会按设计报差异（这是校验器工作正常的证据，不是缺陷）。`capture-report.json` 由抓图脚本在截图时同步写出，不需要手工维护。
 
-负向行为：改动任意一张截图的 1 个字节后重跑，会打印 `SHA256  <file> 期望 …，实测 …` 与 `校验未通过：1 处与 manifest 不一致`，并以 **1** 退出；恢复原文件后重新返回 0。原始输出见 `logs/verify-shots.log`。
+负向行为（都实测过，恢复后重新返回 0）：
+
+- 改动任意一张截图的 1 个字节 → 打印 `SHA256  <file> 期望 …，实测 …` 并以 **1** 退出；
+- 把 `capture-report.json` 里某条断言的 `expected` 改成不一致的值 → 打印 `ASSERT  <file> · <断言名> 期望 …，实测 …，pass=true` 并以 **1** 退出（即使 pass 仍为 true，期望≠实测同样判失败）；
+- 删掉 report 里某张图的条目 → 打印 `REPORT  <file> 在 capture-report 中缺少 DOM 断言` 并以 **1** 退出。
+
+原始输出见 `logs/verify-shots.log`。
 
 ## 9. 已知边界
 

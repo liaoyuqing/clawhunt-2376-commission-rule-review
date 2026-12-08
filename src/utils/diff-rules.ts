@@ -175,7 +175,53 @@ export function diffRules(oldRules: CommissionRule[], nextRules: CommissionRule[
     }
   }
 
-  return { added, removed, modified, reordered };
+  const result: DiffResult = { added, removed, modified, reordered };
+  assertDiffClassification(oldRules, nextRules, result);
+  return result;
+}
+
+/**
+ * 分类自检（开发期与测试期都会跑，生产路径同样廉价）。
+ *
+ * 「仅调序」的定义是：两版之间同一规则行的全部字段值逐字相同，只有 order_index 变化。
+ * 一旦字段/阶梯/折扣有任何差异，就必须归入「修改」组（调序信息作为 orderNote 附注）。
+ * 这里对 diffRules 的产出做反向校验：若 reordered 组里混入字段有差异的行，直接抛错，
+ * 让错误分组在单测与运行时立刻暴露，而不是等到页面截图被人肉发现。
+ */
+export function assertDiffClassification(
+  oldRules: CommissionRule[],
+  nextRules: CommissionRule[],
+  result: DiffResult,
+): void {
+  const oldMap = new Map(oldRules.map((r) => [r.id, r]));
+  const nextMap = new Map(nextRules.map((r) => [r.id, r]));
+
+  for (const row of result.reordered) {
+    const oldRule = oldMap.get(row.id);
+    const nextRule = nextMap.get(row.id);
+    if (!oldRule || !nextRule) {
+      throw new Error('仅调序组内规则行 ' + row.id + ' 不在两版规则表中，分类错误');
+    }
+    if (!scalarsEqual(oldRule, nextRule) || !nestedEqual(oldRule, nextRule)) {
+      throw new Error(
+        '仅调序组内规则行 ' + row.id + ' 存在字段值差异（标量/阶梯/折扣），应归入「修改」组',
+      );
+    }
+    if (oldRule.order_index === nextRule.order_index) {
+      throw new Error('仅调序组内规则行 ' + row.id + ' 的顺序并未变化，分类错误');
+    }
+  }
+
+  for (const row of result.modified) {
+    const oldRule = oldMap.get(row.id);
+    const nextRule = nextMap.get(row.id);
+    if (!oldRule || !nextRule) {
+      throw new Error('修改组内规则行 ' + row.id + ' 不在两版规则表中，分类错误');
+    }
+    if (diffRule(oldRule, nextRule).length === 0) {
+      throw new Error('修改组内规则行 ' + row.id + ' 没有任何字段差异，分类错误');
+    }
+  }
 }
 
 /** 差异分组顺序：新增 → 删除 → 修改 → 仅调序。 */
