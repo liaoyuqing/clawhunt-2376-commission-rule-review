@@ -1,6 +1,6 @@
 $ node node_modules/vitest/vitest.mjs run --reporter=verbose
 
-[7m[1m[36m RUN [39m[22m[27m [36mv2.1.3[39m [90mE:/AI接单/Clawhunt-4/delivery/work/2376/repo[39m
+[7m[1m[36m RUN [39m[22m[27m [36mv2.1.3[39m [90m.[39m
 
  [32m✓[39m tests/modified-compare.test.tsx[2m > [22m修改行单元格级对比[2m > [22m逐字段显示旧值 → 新值，旧值带删除线样式
  [32m✓[39m tests/modified-compare.test.tsx[2m > [22m修改行单元格级对比[2m > [22m字段为空时显示破折号而不是空白

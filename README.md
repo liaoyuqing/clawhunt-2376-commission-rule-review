@@ -107,6 +107,8 @@ pnpm shots
 
 真实测试日志见 `logs/` 目录（`pnpm test` / `pnpm typecheck` / `pnpm build` 的原始输出，末尾带真实 EXIT）。
 
+> `logs/test.log` 里 vitest 的 `RUN` 行原本打印本机工作目录绝对路径，入库时已归一为 `.`（仅此一处，其余输出与文末 EXIT 保持原样），避免仓库出现本机路径。
+
 > matcher 扩展由 `tests/setup.tsx` 直接 import 注册，不放在 `vitest.setup.ts` 的 `setupFiles` 里——
 > `setupFiles` 的相对路径在不同工作目录（工程根目录、嵌套的干净 clone）下会解析到工程外的同名文件。
 > 这样在任意目录干净 clone 后直接 `pnpm test` 都能跑通。
