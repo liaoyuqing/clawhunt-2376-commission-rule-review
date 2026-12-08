@@ -11,7 +11,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "test:watch": "vitest",
-    "shots": "node scripts/capture-evidence.mjs"
+    "shots": "node scripts/capture-evidence.mjs",
+    "verify:shots": "node scripts/verify-shots.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

@@ -20,16 +20,19 @@ ClawHunt 订单 #2376 —— 【S6-COMM-018】会员空间平台 · 工作台提
 | 组件测试 | Vitest + Testing Library | vitest 2.1.3 / @testing-library/react 16.0.1 / jsdom 25.0.1 |
 | 截图 | Playwright（playwright-core 1.65.2 + 本机 Chromium） | 真实渲染截取 |
 
-运行环境：Node.js 26.13.1、pnpm 11.28.5、Windows 11。
+**运行环境**：Node.js **18 及以上**（devDependencies 的最低要求：vite 5.4 / vitest 2.1 / jsdom 25），用 **npm** 装依赖与跑脚本。本机实测环境为 Node v26.13.1 + npm 11.20.0（`node -v` 原文，仅为实测记录，**不是最低版本要求**；LTS 20/22 同样适用）。
 
-**依赖装法（两种都行）**：
+**依赖装法**：
 
 ```bash
-# 方式一：本工作区的共享依赖池（工程侧只留 junction，node_modules 落在共享池的同指纹桶里）
-node <skill>/scripts/deps-pool.mjs link . --apply
+# 标准流程：npm 安装（package.json 已锁定全部版本）
+npm install
+```
 
-# 方式二：普通 pnpm 安装（也能直接跑起来）
-pnpm install --node-linker=hoisted --dangerously-allow-all-builds
+开发时另可用本工作区的共享依赖池加速（工程侧只留 junction，`node_modules` 落在共享池的同指纹桶里，只是加速手段，不影响可复现性）：
+
+```bash
+node <skill>/scripts/deps-pool.mjs link . --apply
 ```
 
 共享池方式下 `node_modules` 是指向共享目录的 junction，仓库里只保留 `package.json` 里的版本声明；
@@ -41,21 +44,36 @@ pnpm install --node-linker=hoisted --dangerously-allow-all-builds
 
 ```bash
 # 开发服务器（监听本机回环地址 5188，绑定见 vite.config.ts 的 server.host）
-pnpm dev
+npm run dev
 # 浏览器打开本机回环地址 5188 端口的 /commission/approvals
 
 # 类型检查
-pnpm typecheck
+npm run typecheck
 
 # 单元 / 组件测试
-pnpm test
+npm test
 
 # 生产构建
-pnpm build
+npm run build
 
-# 重新生成证据截图（会自己起 dev server，产物落到 evidence/ 与 docs/checks/）
-pnpm shots
+# 离线校验 13 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
+npm run verify:shots
+
+# 可选：重新生成证据截图（需要 Playwright + Chromium，会自己起 dev server）
+npm run shots
 ```
+
+### 2.1 标准复现（五步，全程离线、不需要浏览器）
+
+```bash
+npm install          # 1. 装依赖（版本由 package.json 锁定）
+npm test             # 2. 组件测试：9 个文件 26 条
+npx tsc --noEmit     # 3. 类型检查
+npm run build        # 4. 生产构建
+npm run verify:shots # 5. 校验 13 张证据截图与 shots-manifest.json 一致
+```
+
+五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `13/13 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
 
 页面支持用查询参数切换 mock 身份，便于核对三种视角：
 
@@ -67,7 +85,7 @@ pnpm shots
 
 ## 3. 逐条测试与预期输出
 
-共 9 个测试文件、26 条用例，全部用 Vitest + Testing Library。运行 `pnpm test` 的预期结尾输出：
+共 9 个测试文件、26 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
  Test Files  9 passed (9)
@@ -105,13 +123,13 @@ pnpm shots
 | 25 | `tests/diff-rules.test.ts` | 分组顺序常量为 新增 → 删除 → 修改 → 仅调序 | 常量数组断言 | 提案分组顺序 |
 | 26 | `tests/diff-rules.test.ts` | 两版完全相同时产出空分组 | 相同输入产出 0 条差异 | 提案「先判断「字段值全等但 index 不同」再归入调序组」 |
 
-真实测试日志见 `logs/` 目录（`pnpm test` / `pnpm typecheck` / `pnpm build` 的原始输出，末尾带真实 EXIT）。
+真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` / `npm run verify:shots` 的原始输出，末尾带真实 EXIT）。
 
 > `logs/test.log` 里 vitest 的 `RUN` 行原本打印本机工作目录绝对路径，入库时已归一为 `.`（仅此一处，其余输出与文末 EXIT 保持原样），避免仓库出现本机路径。
 
 > matcher 扩展由 `tests/setup.tsx` 直接 import 注册，不放在 `vitest.setup.ts` 的 `setupFiles` 里——
 > `setupFiles` 的相对路径在不同工作目录（工程根目录、嵌套的干净 clone）下会解析到工程外的同名文件。
-> 这样在任意目录干净 clone 后直接 `pnpm test` 都能跑通。
+> 这样在任意目录干净 clone 后直接 `npm test` 都能跑通。
 
 ## 4. 目录结构
 
@@ -131,11 +149,13 @@ src/
   pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
   session.tsx                   当前用户上下文（mock，对接 S2-IAM）
 tests/                       9 个测试文件、26 条用例（setup.tsx 同时注册 jest-dom matcher）
-scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本
-evidence/                     13 张截图
+scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用）
+scripts/verify-shots.mjs       离线校验截图完整性（字节数 + SHA-256，无第三方依赖）
+evidence/                     13 张截图（随仓库提交的证据产物）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版
-logs/                         真实测试日志
+docs/checks/shots-manifest.json 13 张截图的字节数与 SHA-256 清单
+logs/                         真实测试日志（含 verify-shots.log）
 ```
 
 ## 5. 关键设计约定
@@ -225,7 +245,7 @@ logs/                         真实测试日志
 
 ## 8. 证据（截图）
 
-截图由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），共 13 张，见 `evidence/`：
+13 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
 
 | 文件 | 画面状态 |
 | --- | --- |
@@ -244,6 +264,21 @@ logs/                         真实测试日志
 | `extra-approvals-list.png` | 待审批列表页，3 行，提交时间升序 |
 
 机器可读的同值日志见 `docs/checks/ac-evidence.log`（字段：AC、状态项、期望值、实测值、证据文件），JSON 版见 `docs/checks/ac-evidence.json`。
+
+### 8.1 证据完整性校验（离线）
+
+`docs/checks/shots-manifest.json` 记录 13 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
+
+```bash
+$ npm run verify:shots
+[verify-shots] manifest: docs/checks/shots-manifest.json（13 条）
+[verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6…
+…（共 13 行 OK）
+13/13 evidence files verified
+EXIT=0
+```
+
+负向行为：改动任意一张截图的 1 个字节后重跑，会打印 `SHA256  <file> 期望 …，实测 …` 与 `校验未通过：1 处与 manifest 不一致`，并以 **1** 退出；恢复原文件后重新返回 0。原始输出见 `logs/verify-shots.log`。
 
 ## 9. 已知边界
 

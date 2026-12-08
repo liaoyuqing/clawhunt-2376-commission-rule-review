@@ -1,0 +1,72 @@
+{
+  "generator": "node:crypto（现场计算，非手写）",
+  "algorithm": "sha256",
+  "count": 13,
+  "files": [
+    {
+      "file": "ac1-diff-added.png",
+      "bytes": 9166,
+      "sha256": "28d32f6988d60741992bad82713bf090d344fbc4e5bd9685fc6bb0708c950ce1"
+    },
+    {
+      "file": "ac1-diff-modified.png",
+      "bytes": 47165,
+      "sha256": "ffa54363955d7bfbeb7340500e02b95b5a4b36150ca63e553b5e545de25f6f91"
+    },
+    {
+      "file": "ac1-diff-overview.png",
+      "bytes": 114001,
+      "sha256": "0e8089150ab1cf54b3e1c54fe0e7e63f1db18bb43248bf16502c90752d2ebe83"
+    },
+    {
+      "file": "ac1-diff-removed.png",
+      "bytes": 9315,
+      "sha256": "5ab74b2942314727b9682474f330af98f569ed3e981cd0d1ebac0fc86c52d6e4"
+    },
+    {
+      "file": "ac1-diff-reordered.png",
+      "bytes": 6407,
+      "sha256": "a9eb8254eaed59257d38f760739821928a74444448913382ae232a88219ff9a4"
+    },
+    {
+      "file": "ac2-reject-empty-reason.png",
+      "bytes": 82385,
+      "sha256": "0f5c082c03ea518bb1a355e263487fe821956d5fb554e3497cb8207e326692da"
+    },
+    {
+      "file": "ac2-reject-five-chars.png",
+      "bytes": 83617,
+      "sha256": "fc82190cbb70d313c19fefc81f2d8b529dca87bd67ab2d5011ee7998977def22"
+    },
+    {
+      "file": "ac2-reject-four-chars.png",
+      "bytes": 83200,
+      "sha256": "03fafc3590ba6efd7affe969e00325dd39d47226d33a65effc6cb319bfba66a4"
+    },
+    {
+      "file": "ac3-submitter-action-bar.png",
+      "bytes": 4359,
+      "sha256": "1554ae36f552adf5d2701b62b4818d9aaef1097dda0454c3fcd198efe14e7a88"
+    },
+    {
+      "file": "ac3-submitter-view.png",
+      "bytes": 116410,
+      "sha256": "a2be217c2cdc6bf92e15793d9595d713846b6b85a887d7e766382f78830d3ca4"
+    },
+    {
+      "file": "extra-approvals-list.png",
+      "bytes": 33197,
+      "sha256": "0b9b8021e1d398eab576fbdc2770ce0f0993e2d6c144ccf49404e1996d513553"
+    },
+    {
+      "file": "extra-readonly-view.png",
+      "bytes": 85532,
+      "sha256": "baf38e6f4519251b8f6178780c121a4f19e9067e296f2af058eacc2400e75741"
+    },
+    {
+      "file": "extra-reviewer-view.png",
+      "bytes": 114177,
+      "sha256": "49099e003048c98407dd8adc5a05cf163b1bea0351b6c45de8a7c85d9298d8c6"
+    }
+  ]
+}
