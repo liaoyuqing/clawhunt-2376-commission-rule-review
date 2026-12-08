@@ -25,6 +25,12 @@ export function VersionHeader({ version }: { version: RuleVersion }) {
           <dt>提交人</dt>
           <dd data-role="meta-submitter">{version.submitted_by.name}</dd>
         </div>
+        {version.reviewer ? (
+          <div className="version-meta-item">
+            <dt>审核人</dt>
+            <dd data-role="meta-reviewer">{version.reviewer.name}</dd>
+          </div>
+        ) : null}
         <div className="version-meta-item">
           <dt>提交时间</dt>
           <dd data-role="meta-submitted-at">{version.submitted_at}</dd>

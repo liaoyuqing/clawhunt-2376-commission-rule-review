@@ -53,6 +53,13 @@ export interface RuleVersion {
   effective_date: string;
   /** 提交人 */
   submitted_by: UserRef;
+  /**
+   * 提交时指定的审核人。
+   *
+   * 审批权判定同时看两件事：当前用户拥有 commission.rule.approve，
+   * 且当前用户就是本版本的审核人。提交人本人即使有审批权也不能审自己的版本。
+   */
+  reviewer?: UserRef;
   /** 提交时间（ISO） */
   submitted_at: string;
   /** 变更说明 */

@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { CurrentUser } from './types';
-import { REVIEWER, SUBMITTER, VIEW_ONLY } from './mock/data';
+import { REVIEWER, SUBMITTER, VIEW_ONLY, viewerOf } from './mock/data';
+
+export { viewerOf };
 
 /**
  * 当前登录用户上下文（mock）。

@@ -16,23 +16,26 @@ $ node node_modules/vitest/vitest.mjs run --reporter=verbose
  [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m每组显示条数徽标，空组整组不渲染
  [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m新增行浅绿底、删除行浅红底并带标签
  [32m✓[39m tests/diff-groups.test.tsx[2m > [22m差异分组[2m > [22m仅调序分组显示 旧序 → 新序
- [32m✓[39m tests/approvals-list.test.tsx[2m > [22m待审批列表页[2m > [22m按提交时间升序渲染全部待审批版本[33m 338[2mms[22m[39m
- [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m不显示批准与驳回按钮，只显示撤回[33m 337[2mms[22m[39m
- [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m提交人本人视角的按钮区标记为 submitter 模式
- [32m✓[39m tests/permission.test.tsx[2m > [22m只读用户[2m > [22m底部无操作按钮并提示无审批权限[33m 310[2mms[22m[39m
+ [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与审核人身份分离（AC3）[2m > [22mmock 数据里提交人与审核人不是同一个人
+ [32m✓[39m tests/approvals-list.test.tsx[2m > [22m待审批列表页[2m > [22m按提交时间升序渲染全部待审批版本[33m 325[2mms[22m[39m
+ [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与审核人身份分离（AC3）[2m > [22m?viewer=submitter：只有「撤回提交」，批准与驳回在 DOM 中不存在[33m 341[2mms[22m[39m
+ [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m不显示批准与驳回按钮，只显示撤回提交[33m 325[2mms[22m[39m
+ [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m显示可重试提示，批准按钮仍可点击[33m 447[2mms[22m[39m
+ [32m✓[39m tests/permission.test.tsx[2m > [22m只读用户[2m > [22m底部无操作按钮并提示无审批权限[33m 322[2mms[22m[39m
  [32m✓[39m tests/approvals-list.test.tsx[2m > [22m待审批列表页[2m > [22m列表项带提交人与提交时间，并给出变更条数
- [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m显示可重试提示，批准按钮仍可点击[33m 454[2mms[22m[39m
- [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m未确认前不调用接口[33m 485[2mms[22m[39m
- [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m未填原因时确认按钮 disabled，填写后可用[33m 641[2mms[22m[39m
- [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m点击重试后重新拉取成功[33m 311[2mms[22m[39m
- [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m确认后调用批准接口，弹窗文案含生效日期[33m 344[2mms[22m[39m
+ [32m✓[39m tests/submitter-view.test.tsx[2m > [22m提交人本人视角（AC3）[2m > [22m提交人本人视角的按钮区标记为 submitter 模式，并说明审批由审核人执行
+ [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与审核人身份分离（AC3）[2m > [22m默认视角（?viewer 缺省）= 审核人：批准与驳回存在，撤回提交不存在
+ [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m未填原因时确认按钮 disabled，填写后可用[33m 642[2mms[22m[39m
+ [32m✓[39m tests/ac3-submitter-view.test.tsx[2m > [22m提交人与审核人身份分离（AC3）[2m > [22m两种视角下四类差异分区仍完整渲染（顺序 新增 → 删除 → 修改 → 仅调序）
  [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m未填原因直接点击确认时接口零调用
- [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m填写 5 字后确认会调用驳回接口[33m 504[2mms[22m[39m
+ [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m未确认前不调用接口[33m 462[2mms[22m[39m
+ [32m✓[39m tests/impact-failure.test.tsx[2m > [22m影响预估失败[2m > [22m点击重试后重新拉取成功[33m 312[2mms[22m[39m
+ [32m✓[39m tests/reject-reason.test.tsx[2m > [22m驳回原因必填（AC2）[2m > [22m填写 5 字后确认会调用驳回接口[33m 494[2mms[22m[39m
+ [32m✓[39m tests/approve-flow.test.tsx[2m > [22m批准二次确认[2m > [22m确认后调用批准接口，弹窗文案含生效日期[33m 340[2mms[22m[39m
 
-[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
-[2m      Tests [22m [1m[32m26 passed[39m[22m[90m (26)[39m
-[2m   Start at [22m 10:24:46
-[2m   Duration [22m 13.68s[2m (transform 1.35s, setup 0ms, collect 10.88s, tests 4.78s, environment 20.46s, prepare 3.52s)[22m
-
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m30 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 13:04:27
+[2m   Duration [22m 9.60s[2m (transform 827ms, setup 0ms, collect 9.61s, tests 5.40s, environment 14.66s, prepare 2.61s)[22m
 
 EXIT=0

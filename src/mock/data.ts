@@ -159,7 +159,8 @@ export const PENDING_VERSION: RuleVersion = {
   table_name: '示例招商提成规则表',
   version_no: 'v3',
   effective_date: '2026-12-15',
-  submitted_by: { id: 'u-101', name: '示例提交员甲' },
+  submitted_by: { id: 'u-1021', name: '李哲' },
+  reviewer: { id: 'u-9001', name: '王磊' },
   submitted_at: '2026-11-28T06:30:00Z',
   change_note:
     '示例变更说明：v3 上调标准提成与续约提成的计提比例，阶梯新增 5000 万元档，折扣系数由 95% 调整为 92%；删除维保费提成，新增转介绍提成；联合拓展提成顺序前移。',
@@ -174,6 +175,7 @@ const PENDING_VERSION_B: RuleVersion = {
   version_no: 'v5',
   effective_date: '2026-12-20',
   submitted_by: { id: 'u-102', name: '示例提交员乙' },
+  reviewer: { id: 'u-9001', name: '王磊' },
   submitted_at: '2026-11-25T09:05:00Z',
   change_note: '示例变更说明：v5 调整示例渠道服务费的计费区间。',
   rules: [
@@ -198,6 +200,7 @@ const PENDING_VERSION_C: RuleVersion = {
   version_no: 'v2',
   effective_date: '2026-12-18',
   submitted_by: { id: 'u-103', name: '示例提交员丙' },
+  reviewer: { id: 'u-9001', name: '王磊' },
   submitted_at: '2026-11-20T03:40:00Z',
   change_note: '示例变更说明：v2 新增示例会员服务费区间。',
   rules: [
@@ -222,18 +225,23 @@ export const PENDING_VERSIONS: RuleVersion[] = [
   PENDING_VERSION_C,
 ];
 
-/** mock 当前用户：审批人，无 commission.rule.approve 之外的额外角色。 */
+/**
+ * mock 当前用户：审核人（默认登录身份）。
+ *
+ * 与提交人李哲是两个不同的人：审核人王磊才有 commission.rule.approve，
+ * 且只有被指定为本版本审核人时才能审。
+ */
 export const REVIEWER: CurrentUser = {
-  id: 'u-201',
-  name: '示例审批员',
+  id: 'u-9001',
+  name: '王磊',
   roles: ['commission_reviewer'],
   permissions: ['commission.rule.view', 'commission.rule.approve'],
 };
 
-/** mock 当前用户：版本提交人本人。 */
+/** mock 当前用户：本单提交人本人（无审批权，只有提交/查看权）。 */
 export const SUBMITTER: CurrentUser = {
-  id: 'u-101',
-  name: '示例提交员甲',
+  id: 'u-1021',
+  name: '李哲',
   roles: ['commission_editor'],
   permissions: ['commission.rule.view', 'commission.rule.submit'],
 };
@@ -245,6 +253,24 @@ export const VIEW_ONLY: CurrentUser = {
   roles: ['commission_viewer'],
   permissions: ['commission.rule.view'],
 };
+
+/**
+ * 按页面查询参数取当前登录取景（mock 专用）。
+ *
+ * - ?viewer=submitter → 本单提交人李哲本人
+ * - ?viewer=viewer    → 有查看权、无审批权的只读用户
+ * - 缺省 / 其他       → 审核人王磊（本单默认登录身份）
+ *
+ * 兼容旧参数名 ?as=：两者等价，便于早期截图继续可复现。
+ */
+export function viewerOf(search: string): CurrentUser {
+  const raw = search.startsWith('?') ? search.slice(1) : search;
+  const params = new URLSearchParams(raw);
+  const viewer = params.get('viewer') ?? params.get('as');
+  if (viewer === 'submitter') return SUBMITTER;
+  if (viewer === 'viewer') return VIEW_ONLY;
+  return REVIEWER;
+}
 
 /** 待审批列表项（按提交时间升序）。 */
 export function buildApprovalList(): ApprovalListItem[] {

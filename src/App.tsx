@@ -2,15 +2,12 @@ import { useMemo } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { ReviewPage } from './pages/ReviewPage';
-import { SessionContext, userByAlias } from './session';
+import { SessionContext, viewerOf } from './session';
 
 /** 应用路由：待审批列表页与版本审批详情页。 */
 export function App() {
-  const alias = useMemo(
-    () => new URLSearchParams(window.location.search).get('as'),
-    [],
-  );
-  const user = useMemo(() => userByAlias(alias), [alias]);
+  const search = useMemo(() => window.location.search, []);
+  const user = useMemo(() => viewerOf(search), [search]);
 
   return (
     <SessionContext.Provider value={user}>

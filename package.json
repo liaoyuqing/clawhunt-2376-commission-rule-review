@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "shots": "node scripts/capture-evidence.mjs",
-    "verify:shots": "node scripts/verify-shots.mjs"
+    "verify:shots": "node scripts/verify-shots.mjs",
+    "shots:manifest": "node scripts/update-shots-manifest.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

@@ -20,6 +20,6 @@ describe('只读用户', () => {
     expect(await screen.findByText('你当前无审批权限')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '批准' })).toBeNull();
     expect(screen.queryByRole('button', { name: '驳回' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '撤回' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '撤回提交' })).toBeNull();
   });
 });

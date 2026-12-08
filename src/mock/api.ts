@@ -153,7 +153,16 @@ export function validateRejectReason(reason: string): string {
 export const APPROVE_PERMISSION = 'commission.rule.approve';
 
 /** 是否具备审批权限。 */
-export function canApprove(user: CurrentUser): boolean {
+/*
+ * 三个条件同时成立才允许审批：
+ *   1. 版本仍处于 pending；
+ *   2. 当前用户拥有 commission.rule.approve；
+ *   3. 当前用户就是本版本被指定的审核人（不是提交人，也不是其他审批人）。
+ * 提交人即使持有审批权限也不满足第 3 条，页面因此只给「撤回提交」。
+ */
+export function canApprove(user: CurrentUser, version: RuleVersion): boolean {
+  if (version.status !== 'pending') return false;
+  if (version.reviewer?.id !== user.id) return false;
   return user.permissions.includes(APPROVE_PERMISSION);
 }
 

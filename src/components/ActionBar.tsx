@@ -12,8 +12,8 @@ import {
  * 底部操作区。
  *
  * 三种形态：
- *  - 提交人本人查看：只显示「撤回」按钮，批准与驳回都不渲染。
- *  - 有 commission.rule.approve 权限：显示「批准」与「驳回」。
+ *  - 提交人本人查看：只渲染「撤回提交」一个按钮，批准、驳回、驳回原因输入都不渲染。
+ *  - 本版本审核人且持有 commission.rule.approve：显示「批准」与「驳回」。
  *  - 无审批权限：只读，底部无任何操作按钮。
  */
 
@@ -39,7 +39,8 @@ export function ActionBar({
   const [touched, setTouched] = useState(false);
 
   const submitterView = isSubmitter(user, version);
-  const approverView = canApprove(user) && !submitterView;
+  const approverView = canApprove(user, version) && !submitterView;
+  const reviewerName = version.reviewer?.name ?? '本版本审核人';
 
   if (!approverView && !submitterView) {
     return (
@@ -68,7 +69,7 @@ export function ActionBar({
       {submitterView ? (
         <>
           <p className="action-hint" data-role="submitter-hint">
-            你是本版本的提交人，只能撤回，不能审批自己的版本。
+            你是本单提交人，审批操作由审核人 {reviewerName} 执行。
           </p>
           <button
             type="button"
@@ -77,7 +78,7 @@ export function ActionBar({
             disabled={submitting}
             onClick={() => setDialog('withdraw')}
           >
-            撤回
+            撤回提交
           </button>
         </>
       ) : (
@@ -103,7 +104,7 @@ export function ActionBar({
         </>
       )}
 
-      {dialog === 'approve' ? (
+      {approverView && dialog === 'approve' ? (
         <div className="dialog-mask" data-role="approve-dialog">
           <div className="dialog" role="dialog" aria-label="批准确认">
             <h3 className="dialog-title">确认批准 {version.version_no}？</h3>
@@ -128,7 +129,7 @@ export function ActionBar({
         </div>
       ) : null}
 
-      {dialog === 'reject' ? (
+      {approverView && dialog === 'reject' ? (
         <div className="dialog-mask" data-role="reject-dialog">
           <div className="dialog" role="dialog" aria-label="驳回原因">
             <h3 className="dialog-title">驳回 {version.version_no}</h3>
@@ -174,7 +175,7 @@ export function ActionBar({
         </div>
       ) : null}
 
-      {dialog === 'withdraw' ? (
+      {submitterView && dialog === 'withdraw' ? (
         <div className="dialog-mask" data-role="withdraw-dialog">
           <div className="dialog" role="dialog" aria-label="撤回确认">
             <h3 className="dialog-title">确认撤回 {version.version_no}？</h3>

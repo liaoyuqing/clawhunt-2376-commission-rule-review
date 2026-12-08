@@ -198,7 +198,7 @@ async function main() {
     await page.click('[data-role="reject-cancel"]');
 
     // ---------- AC3：提交人本人视角 ----------
-    await page.goto(REVIEW_URL + '?as=submitter', { waitUntil: 'networkidle' });
+    await page.goto(REVIEW_URL + '?viewer=submitter', { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="action-bar"]');
     const approveCount = await countOf(page, '[data-role="approve-btn"]');
     const rejectCount = await countOf(page, '[data-role="reject-btn"]');
@@ -209,7 +209,7 @@ async function main() {
     logRow({
       ac: 'AC3',
       item: '提交人本人打开审批页时的操作按钮',
-      expected: '不显示批准按钮（也不显示驳回），只显示撤回',
+      expected: '不显示批准按钮（也不显示驳回），只显示「撤回提交」',
       actual:
         '批准按钮数=' + approveCount +
         '，驳回按钮数=' + rejectCount +
@@ -227,11 +227,34 @@ async function main() {
       logRow({
         ac: 'AC3',
         item: '提交人本人底部操作区',
-        expected: '操作区只有「撤回」按钮，没有批准与驳回',
-        actual: '操作区可见按钮：撤回（批准/驳回均未渲染），提示：' + (await textOf(page, '[data-role="submitter-hint"]')),
+        expected: '操作区只有「撤回提交」按钮，没有批准与驳回',
+        actual: '操作区可见按钮：撤回提交（批准/驳回均未渲染），提示：' + (await textOf(page, '[data-role="submitter-hint"]')),
         evidence: 'evidence/ac3-submitter-action-bar.png',
       });
     }
+
+    // 提交人视角的近景对照图：底部整条操作区 + 顶部提交人/审核人是两个人
+    const submitterName = await textOf(page, '[data-role="meta-submitter"]');
+    const reviewerName = await textOf(page, '[data-role="meta-reviewer"]');
+    const hintText = await textOf(page, '[data-role="submitter-hint"]');
+    const reasonInputs = await countOf(page, '[data-role="reject-reason"]');
+    await page.setViewportSize({ width: 1440, height: 720 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(OUT_DIR, 'ac3-submitter-sole-action.png') });
+    shots.push('ac3-submitter-sole-action.png');
+    logRow({
+      ac: 'AC3',
+      item: '提交人本人视角：只有撤回提交，无驳回原因输入',
+      expected: '提交人李哲与审核人王磊是两个不同的人；底部仅「撤回提交」，批准与驳回按钮、驳回原因输入框都不存在',
+      actual:
+        '提交人=' + submitterName + '，审核人=' + reviewerName + '（两人不同，见整页截图 ac3-submitter-view.png）' +
+        '，批准按钮数=' + approveCount + '，驳回按钮数=' + rejectCount +
+        '，撤回提交按钮数=' + withdrawCount + '，驳回原因输入框数=' + reasonInputs +
+        '，说明行「' + hintText + '」',
+      evidence: 'evidence/ac3-submitter-sole-action.png',
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
 
     // ---------- 补充证据：审批人视角 / 只读视角 / 列表页 ----------
     await page.goto(REVIEW_URL, { waitUntil: 'networkidle' });
@@ -249,7 +272,7 @@ async function main() {
       evidence: 'evidence/extra-reviewer-view.png',
     });
 
-    await page.goto(REVIEW_URL + '?as=viewer', { waitUntil: 'networkidle' });
+    await page.goto(REVIEW_URL + '?viewer=viewer', { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-role="action-bar"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-readonly-view.png') });
     shots.push('extra-readonly-view.png');

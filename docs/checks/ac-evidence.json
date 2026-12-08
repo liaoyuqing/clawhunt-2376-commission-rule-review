@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-08T02:24:39.814Z",
-  "screenshot_count": 13,
+  "generated_at": "2026-12-08T05:03:44.249Z",
+  "screenshot_count": 14,
   "screenshots": [
     "ac1-diff-added.png",
     "ac1-diff-removed.png",
@@ -12,6 +12,7 @@
     "ac2-reject-five-chars.png",
     "ac3-submitter-view.png",
     "ac3-submitter-action-bar.png",
+    "ac3-submitter-sole-action.png",
     "extra-reviewer-view.png",
     "extra-readonly-view.png",
     "extra-approvals-list.png"
@@ -76,16 +77,23 @@
     {
       "ac": "AC3",
       "item": "提交人本人打开审批页时的操作按钮",
-      "expected": "不显示批准按钮（也不显示驳回），只显示撤回",
+      "expected": "不显示批准按钮（也不显示驳回），只显示「撤回提交」",
       "actual": "批准按钮数=0，驳回按钮数=0，撤回按钮数=1，操作区模式=submitter",
       "evidence": "evidence/ac3-submitter-view.png"
     },
     {
       "ac": "AC3",
       "item": "提交人本人底部操作区",
-      "expected": "操作区只有「撤回」按钮，没有批准与驳回",
-      "actual": "操作区可见按钮：撤回（批准/驳回均未渲染），提示：你是本版本的提交人，只能撤回，不能审批自己的版本。",
+      "expected": "操作区只有「撤回提交」按钮，没有批准与驳回",
+      "actual": "操作区可见按钮：撤回提交（批准/驳回均未渲染），提示：你是本单提交人，审批操作由审核人 王磊 执行。",
       "evidence": "evidence/ac3-submitter-action-bar.png"
+    },
+    {
+      "ac": "AC3",
+      "item": "提交人本人视角：只有撤回提交，无驳回原因输入",
+      "expected": "提交人李哲与审核人王磊是两个不同的人；底部仅「撤回提交」，批准与驳回按钮、驳回原因输入框都不存在",
+      "actual": "提交人=李哲，审核人=王磊（两人不同，见整页截图 ac3-submitter-view.png），批准按钮数=0，驳回按钮数=0，撤回提交按钮数=1，驳回原因输入框数=0，说明行「你是本单提交人，审批操作由审核人 王磊 执行。」",
+      "evidence": "evidence/ac3-submitter-sole-action.png"
     },
     {
       "ac": "AC1",

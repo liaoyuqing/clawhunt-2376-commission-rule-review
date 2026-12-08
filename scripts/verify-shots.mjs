@@ -1,4 +1,4 @@
-// 离线校验 evidence/ 下 13 张截图与 docs/checks/shots-manifest.json 是否一致。
+// 离线校验 evidence/ 下全部截图与 docs/checks/shots-manifest.json 是否一致。
 // 只用 Node 标准库：不联网、不启动浏览器、不依赖任何第三方包。
 // 校验项：文件存在、字节数、SHA-256。任一不符 → 打印差异并以 1 退出。
 import { createHash } from 'node:crypto';

@@ -1,7 +1,7 @@
 {
   "generator": "node:crypto（现场计算，非手写）",
   "algorithm": "sha256",
-  "count": 13,
+  "count": 14,
   "files": [
     {
       "file": "ac1-diff-added.png",
@@ -15,8 +15,8 @@
     },
     {
       "file": "ac1-diff-overview.png",
-      "bytes": 114001,
-      "sha256": "0e8089150ab1cf54b3e1c54fe0e7e63f1db18bb43248bf16502c90752d2ebe83"
+      "bytes": 114460,
+      "sha256": "0bce12d493ac77d82590c9c928b20bfd1de6907570f1cef617862659f9625290"
     },
     {
       "file": "ac1-diff-removed.png",
@@ -35,8 +35,8 @@
     },
     {
       "file": "ac2-reject-five-chars.png",
-      "bytes": 83617,
-      "sha256": "fc82190cbb70d313c19fefc81f2d8b529dca87bd67ab2d5011ee7998977def22"
+      "bytes": 83616,
+      "sha256": "6c8cf883d8a881f7bf9d005d1327e65646a0fe44b7dbebaf3f56733dc48538dd"
     },
     {
       "file": "ac2-reject-four-chars.png",
@@ -45,28 +45,33 @@
     },
     {
       "file": "ac3-submitter-action-bar.png",
-      "bytes": 4359,
-      "sha256": "1554ae36f552adf5d2701b62b4818d9aaef1097dda0454c3fcd198efe14e7a88"
+      "bytes": 4661,
+      "sha256": "116ef22cc4910f393a41a50f3cbe92329405acf025fc2c76b38dcca63e04a420"
+    },
+    {
+      "file": "ac3-submitter-sole-action.png",
+      "bytes": 58976,
+      "sha256": "9c516133906cb74c1cb10611e9915d331a85ea26e14dcf48fdaa900cee8bd88f"
     },
     {
       "file": "ac3-submitter-view.png",
-      "bytes": 116410,
-      "sha256": "a2be217c2cdc6bf92e15793d9595d713846b6b85a887d7e766382f78830d3ca4"
+      "bytes": 117140,
+      "sha256": "355636f6b95af164f0c4ed346807fe09acb5659b12c576c3b8f017bac39e5117"
     },
     {
       "file": "extra-approvals-list.png",
-      "bytes": 33197,
-      "sha256": "0b9b8021e1d398eab576fbdc2770ce0f0993e2d6c144ccf49404e1996d513553"
+      "bytes": 32709,
+      "sha256": "cf0de5545896b756ec90779fcd5430157df75ab61018223c0268e7c00f00d3cd"
     },
     {
       "file": "extra-readonly-view.png",
-      "bytes": 85532,
-      "sha256": "baf38e6f4519251b8f6178780c121a4f19e9067e296f2af058eacc2400e75741"
+      "bytes": 85962,
+      "sha256": "10dd23c04d093b920608bba7d3f0f3583cad714b710b44e3785aa7ec93d4244b"
     },
     {
       "file": "extra-reviewer-view.png",
-      "bytes": 114177,
-      "sha256": "49099e003048c98407dd8adc5a05cf163b1bea0351b6c45de8a7c85d9298d8c6"
+      "bytes": 114622,
+      "sha256": "067462b322bf61ac2e72a4666a3d1a225a0bebebad7c3d96f24d751da83ef30e"
     }
   ]
 }

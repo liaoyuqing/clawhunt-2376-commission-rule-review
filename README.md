@@ -56,40 +56,44 @@ npm test
 # 生产构建
 npm run build
 
-# 离线校验 13 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
+# 离线校验 14 张证据截图（字节数 + SHA-256 对 manifest，不需要浏览器）
 npm run verify:shots
 
 # 可选：重新生成证据截图（需要 Playwright + Chromium，会自己起 dev server）
 npm run shots
+# 可选：重出截图后重算 manifest（否则 verify:shots 会按设计报差异）
+npm run shots:manifest
 ```
 
 ### 2.1 标准复现（五步，全程离线、不需要浏览器）
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：9 个文件 26 条
+npm test             # 2. 组件测试：10 个文件 30 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
-npm run verify:shots # 5. 校验 13 张证据截图与 shots-manifest.json 一致
+npm run verify:shots # 5. 校验 14 张证据截图与 shots-manifest.json 一致
 ```
 
-五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `13/13 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
+五步都不联网抓数据、不启动浏览器、不需要任何密钥或环境变量。第 5 步的校验器是 `scripts/verify-shots.mjs`（纯 Node 标准库）：逐张比对 `evidence/` 下文件的**存在性、字节数、SHA-256** 与 `docs/checks/shots-manifest.json` 的记录，全对时打印 `14/14 evidence files verified` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
 
 页面支持用查询参数切换 mock 身份，便于核对三种视角：
 
 | 查询参数 | 身份 | 权限 |
 | --- | --- | --- |
-| 无（默认） | 示例审批员 | 有 `commission.rule.approve` |
-| `?as=submitter` | 示例提交员甲（= 版本提交人） | 只看得到「撤回」 |
-| `?as=viewer` | 示例只读用户 | 无审批权限，只读 |
+| 无（默认） | 王磊（本单审核人） | 有 `commission.rule.approve`，可批准/驳回 |
+| `?viewer=submitter` | 李哲（本单提交人，与审核人是两个人） | 只看得到「撤回提交」，批准/驳回不渲染 |
+| `?viewer=viewer` | 示例只读用户 | 无审批权限，只读 |
+
+> `?as=submitter` 与 `?viewer=submitter` 等价（早期截图用的旧参数名），两种写法都能复现同一视角。
 
 ## 3. 逐条测试与预期输出
 
-共 9 个测试文件、26 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 10 个测试文件、30 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
- Test Files  9 passed (9)
-      Tests  26 passed (26)
+ Test Files  10 passed (10)
+      Tests  30 passed (30)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -110,9 +114,9 @@ npm run verify:shots # 5. 校验 13 张证据截图与 shots-manifest.json 一�
 | 12 | `tests/reject-reason.test.tsx` | 未填原因时确认按钮 disabled，填写后可用 | 空文本域时「确认驳回」disabled；填 4 字仍 disabled；填到 5 字后 enabled | 提案「驳回：弹层内必须有原因…未填时确认按钮 disabled」/ AC2 |
 | 13 | `tests/reject-reason.test.tsx` | 未填原因直接点击确认时接口零调用 | 点击 disabled 按钮后 `mockState.actions` 长度为 0（接口零调用） | AC2 + 提案「组件测试：…断言确认按钮 disabled 且接口零调用」 |
 | 14 | `tests/reject-reason.test.tsx` | 填写 5 字后确认会调用驳回接口 | `actions` 长度 1，type=`reject`，reason=`阶梯档位不一致` | AC2 + 提案「5 字可提交」 |
-| 15 | `tests/submitter-view.test.tsx` | 不显示批准与驳回按钮，只显示撤回 | 查询「批准」「驳回」「确认批准」「确认驳回」均查不到；「撤回」存在 | AC3 + 提案「提交人本人查看时…批准与驳回都不渲染」 |
-| 16 | `tests/submitter-view.test.tsx` | 提交人本人视角的按钮区标记为 submitter 模式 | 操作区 `data-action-mode="submitter"` | AC3 |
-| 17 | `tests/permission.test.tsx` | 底部无操作按钮并提示无审批权限 | 提示「你当前无审批权限」存在；批准/驳回/撤回三个按钮都查不到 | 提案「无 `commission.rule.approve` 的被审批人只能查看」 |
+| 15 | `tests/submitter-view.test.tsx` | 不显示批准与驳回按钮，只显示撤回提交 | 查询「批准」「驳回」「确认批准」「确认驳回」均查不到；「撤回提交」存在 | AC3 + 提案「提交人本人查看时…批准与驳回都不渲染」 |
+| 16 | `tests/submitter-view.test.tsx` | 提交人本人视角的按钮区标记为 submitter 模式 | 操作区 `data-action-mode="submitter"`，且有「审批操作由审核人 王磊 执行」说明行 | AC3 |
+| 17 | `tests/permission.test.tsx` | 底部无操作按钮并提示无审批权限 | 提示「你当前无审批权限」存在；批准/驳回/撤回提交三个按钮都查不到 | 提案「无 `commission.rule.approve` 的被审批人只能查看」 |
 | 18 | `tests/approve-flow.test.tsx` | 未确认前不调用接口 | 点「批准」先弹二次确认；未确认时 `actions` 长度 0；点「取消」后仍为 0 | 提案「批准：二次确认弹窗…确认后才提交」 |
 | 19 | `tests/approve-flow.test.tsx` | 确认后调用批准接口，弹窗文案含生效日期 | 弹窗含「批准后将在 2026-12-15 自动生效」；确认后 `actions` 长度 1 且 type=`approve` | 提案「批准确认弹窗必须带生效日期」 |
 | 20 | `tests/impact-failure.test.tsx` | 显示可重试提示，批准按钮仍可点击 | 预估失败时显示「预估加载失败，可重试」；「批准」按钮 not disabled 且能打开确认弹窗 | 提案「失败显示「预估加载失败，可重试」但不阻塞审批操作」 |
@@ -122,6 +126,10 @@ npm run verify:shots # 5. 校验 13 张证据截图与 shots-manifest.json 一�
 | 24 | `tests/diff-rules.test.ts` | 阶梯与折扣系数以嵌套小表格行给出 | 阶梯含「新增档位」；折扣第二行 `{oldFactor:0.95, nextFactor:0.92}` | 提案「阶梯与折扣系数用小表格对比」 |
 | 25 | `tests/diff-rules.test.ts` | 分组顺序常量为 新增 → 删除 → 修改 → 仅调序 | 常量数组断言 | 提案分组顺序 |
 | 26 | `tests/diff-rules.test.ts` | 两版完全相同时产出空分组 | 相同输入产出 0 条差异 | 提案「先判断「字段值全等但 index 不同」再归入调序组」 |
+| 27 | `tests/ac3-submitter-view.test.tsx` | mock 数据里提交人与审核人不是同一个人 | 提交人 `u-1021 李哲`、审核人 `u-9001 王磊`，两者 id 不相等 | AC3 前提：提交人与审核人必须可区分 |
+| 28 | `tests/ac3-submitter-view.test.tsx` | `?viewer=submitter`：只有「撤回提交」 | 「撤回提交」存在；批准/驳回/确认批准/确认驳回 `queryByRole` 均为 null；驳回原因输入框与批准弹层都不在 DOM | AC3（正面）|
+| 29 | `tests/ac3-submitter-view.test.tsx` | 默认视角 = 审核人：批准与驳回存在 | 「批准」「驳回」存在；「撤回提交」查不到 | AC3（反面，证明按钮不是永久隐藏）|
+| 30 | `tests/ac3-submitter-view.test.tsx` | 两种视角下四类差异分区仍完整渲染 | `[data-diff-section]` 顺序均为 added/removed/modified/reordered | AC1 + AC3（差异视图与身份无关）|
 
 真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` / `npm run verify:shots` 的原始输出，末尾带真实 EXIT）。
 
@@ -148,13 +156,14 @@ src/
   pages/ApprovalsPage.tsx       /commission/approvals
   pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
   session.tsx                   当前用户上下文（mock，对接 S2-IAM）
-tests/                       9 个测试文件、26 条用例（setup.tsx 同时注册 jest-dom matcher）
+tests/                       10 个测试文件、30 条用例（setup.tsx 同时注册 jest-dom matcher）
 scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用）
 scripts/verify-shots.mjs       离线校验截图完整性（字节数 + SHA-256，无第三方依赖）
-evidence/                     13 张截图（随仓库提交的证据产物）
+scripts/update-shots-manifest.mjs 重出截图后重算 manifest（同样只用 Node 标准库）
+evidence/                     14 张截图（随仓库提交的证据产物）
 docs/checks/ac-evidence.log    机器可读 AC 证据日志
 docs/checks/ac-evidence.json   同内容的 JSON 版
-docs/checks/shots-manifest.json 13 张截图的字节数与 SHA-256 清单
+docs/checks/shots-manifest.json 14 张截图的字节数与 SHA-256 清单
 logs/                         真实测试日志（含 verify-shots.log）
 ```
 
@@ -238,14 +247,14 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ## 7. 数据与保密
 
-- 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「示例审批员」「示例提交员甲」等。
+- 全部数据为虚构：规则名一律带「示例」前缀，业务线为「示例业务线 A/B/C」，人员为「李哲（提交人）」「王磊（审核人）」「示例只读用户」等，不指向任何真实企业或自然人。
 - 不含任何真实个人信息、企业信息或客户名称。
 - 金额一律以「分」存整数（`base_rate` 为万分比，`from` 为分），只在展示层换算为元。
 - 不引入向境外发送数据的第三方 SDK；不连接数据库、缓存或外部服务。
 
 ## 8. 证据（截图）
 
-13 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
+14 张截图是**随仓库提交的证据产物**，不是运行期生成物：离线性由 `npm run verify:shots` 校验（逐张比对字节数与 SHA-256，见 2.1 与 8.1），**AC 判定只依赖这些已提交的静态文件**。它们最初由 `scripts/capture-evidence.mjs` 用 Playwright 驱动真实渲染截取（不是手工拼图），`npm run shots` 只是重出截图的便利脚本，需要 Playwright + Chromium，**不属于标准复现链，也不参与任何 AC 的判定**。清单见 `evidence/`：
 
 | 文件 | 画面状态 |
 | --- | --- |
@@ -257,8 +266,9 @@ logs/                         真实测试日志（含 verify-shots.log）
 | `ac2-reject-empty-reason.png` | 驳回弹层，原因文本域为空，「确认驳回」按钮为禁用态 |
 | `ac2-reject-four-chars.png` | 驳回弹层，已填 4 个字，「确认驳回」仍为禁用态 |
 | `ac2-reject-five-chars.png` | 驳回弹层，已填 5 个字，「确认驳回」变为可点击 |
-| `ac3-submitter-view.png` | 提交人本人视角整页，底部只有「撤回」，无批准/驳回 |
-| `ac3-submitter-action-bar.png` | 提交人本人视角底部操作区特写 |
+| `ac3-submitter-view.png` | 提交人本人视角整页，底部只有「撤回提交」，无批准/驳回 |
+| `ac3-submitter-action-bar.png` | 提交人本人视角底部操作区特写（说明行 + 「撤回提交」） |
+| `ac3-submitter-sole-action.png` | 提交人视角近景：顶部提交人「李哲」与审核人「王磊」是两个人，底部只有「撤回提交」，无驳回原因输入 |
 | `extra-reviewer-view.png` | 审批人视角整页：版本信息 + 四类差异 + 右侧影响预估 + 批准/驳回 |
 | `extra-readonly-view.png` | 无审批权限视角，底部提示「你当前无审批权限」，无任何按钮 |
 | `extra-approvals-list.png` | 待审批列表页，3 行，提交时间升序 |
@@ -267,16 +277,18 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 ### 8.1 证据完整性校验（离线）
 
-`docs/checks/shots-manifest.json` 记录 13 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
+`docs/checks/shots-manifest.json` 记录 14 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）。校验命令与预期输出：
 
 ```bash
 $ npm run verify:shots
-[verify-shots] manifest: docs/checks/shots-manifest.json（13 条）
+[verify-shots] manifest: docs/checks/shots-manifest.json（14 条）
 [verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6…
-…（共 13 行 OK）
-13/13 evidence files verified
+…（共 14 行 OK）
+14/14 evidence files verified
 EXIT=0
 ```
+
+重新生成过截图后必须先跑 `npm run shots:manifest` 重算 `bytes` 与 `sha256`，再跑 `npm run verify:shots`；两者顺序反了会按设计报差异（这是校验器工作正常的证据，不是缺陷）。
 
 负向行为：改动任意一张截图的 1 个字节后重跑，会打印 `SHA256  <file> 期望 …，实测 …` 与 `校验未通过：1 处与 manifest 不一致`，并以 **1** 退出；恢复原文件后重新返回 0。原始输出见 `logs/verify-shots.log`。
 
