@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { App } from '../src/App';
+import { demoCodes } from '../src/config/demoUsers';
+import { REVIEWER } from '../src/mock/data';
+import { TOKEN_KEY, logout, mockLogin, restoreSession } from '../src/auth/session';
+
+function renderApp() {
+  return render(
+    <MemoryRouter initialEntries={['/commission/approvals']}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+/** 登录门禁：错误码拒绝、正确码建立会话、退出清 token。 */
+describe('演示登录', () => {
+  beforeEach(() => {
+    logout();
+    try {
+      sessionStorage.clear();
+    } catch {
+      // 忽略存储不可用。
+    }
+  });
+
+  it('登录码错误时显示「登录码无效」，不建立会话', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText('演示登录码'), 'not-a-valid-code');
+    await user.click(screen.getByRole('button', { name: '登录' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('登录码无效');
+    expect(screen.queryByText('提成规则待审批版本')).toBeNull();
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(restoreSession()).toBeNull();
+  });
+
+  it('正确登录码建立会话，进入待审批列表并显示当前用户', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText('演示登录码'), demoCodes.reviewer);
+    await user.click(screen.getByRole('button', { name: '登录' }));
+
+    expect(await screen.findByText('提成规则待审批版本')).toBeInTheDocument();
+    expect(document.querySelector('[data-role="current-user"]')?.textContent).toBe(REVIEWER.name);
+    expect(sessionStorage.getItem(TOKEN_KEY)).not.toBeNull();
+  });
+
+  it('退出登录后回到登录页，token 与会话都被清除', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText('演示登录码'), demoCodes.reviewer);
+    await user.click(screen.getByRole('button', { name: '登录' }));
+    await screen.findByText('提成规则待审批版本');
+
+    await user.click(screen.getByRole('button', { name: '退出登录' }));
+    expect(await screen.findByRole('button', { name: '登录' })).toBeInTheDocument();
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(restoreSession()).toBeNull();
+  });
+
+  it('mockLogin 对空码与错误码都返回统一错误，不泄露码的任何信息', () => {
+    expect(mockLogin('')).toEqual({ ok: false, error: '登录码无效' });
+    expect(mockLogin('wrong-code')).toEqual({ ok: false, error: '登录码无效' });
+  });
+});

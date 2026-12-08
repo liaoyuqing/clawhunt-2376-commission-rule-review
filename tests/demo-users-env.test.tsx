@@ -1,51 +1,59 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { App } from '../src/App';
+import { TEST_ENV } from './env';
+
+function stubAll() {
+  for (const [key, value] of Object.entries(TEST_ENV)) vi.stubEnv(key, value);
+}
 
 /**
- * 演示身份只从 VITE_DEMO_* 读取：缺失时回落到演示默认值并打印一次 warn，
- * 配置后按环境变量取值。断言只比对「默认值与配置值的关系」，不在测试里写死账号。
+ * 演示身份与登录码只从 VITE_DEMO_* 读取：九项齐全时按配置取值；
+ * 任一缺失时 configError 列出变量名，App 只渲染配置缺失页、不出现登录表单，
+ * 也不会回落到任何默认身份。
  */
 describe('演示身份环境变量（VITE_DEMO_*）', () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.resetModules();
+    stubAll();
     vi.restoreAllMocks();
   });
 
-  it('未配置时回落到演示默认值并 warn', async () => {
-    vi.resetModules();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    for (const key of [
-      'VITE_DEMO_SUBMITTER_ID',
-      'VITE_DEMO_SUBMITTER_NAME',
-      'VITE_DEMO_REVIEWER_ID',
-      'VITE_DEMO_REVIEWER_NAME',
-      'VITE_DEMO_OTHER_ID',
-      'VITE_DEMO_OTHER_NAME',
-    ]) {
-      vi.stubEnv(key, '');
-    }
-
+  it('九项齐全时按环境变量取值，configError 为空', async () => {
     const mod = await import('../src/config/demoUsers');
-    expect(mod.demoSubmitter.id).not.toBe('');
-    expect(mod.demoReviewer.id).not.toBe('');
-    expect(mod.demoOther.id).not.toBe('');
-    // 三个身份互不相同，避免又退化成「提交人=审核人」
-    expect(new Set([mod.demoSubmitter.id, mod.demoReviewer.id, mod.demoOther.id]).size).toBe(3);
-    expect(warn).toHaveBeenCalledWith('VITE_DEMO_* 未配置，使用演示默认值');
+    expect(mod.readConfigError()).toBe('');
+    expect(mod.demoSubmitter).toEqual({ id: TEST_ENV.VITE_DEMO_SUBMITTER_ID, name: TEST_ENV.VITE_DEMO_SUBMITTER_NAME });
+    expect(mod.demoReviewer).toEqual({ id: TEST_ENV.VITE_DEMO_REVIEWER_ID, name: TEST_ENV.VITE_DEMO_REVIEWER_NAME });
+    expect(mod.demoOther).toEqual({ id: TEST_ENV.VITE_DEMO_OTHER_ID, name: TEST_ENV.VITE_DEMO_OTHER_NAME });
+    expect(mod.demoCodes).toEqual({
+      submitter: TEST_ENV.VITE_DEMO_CODE_SUBMITTER,
+      reviewer: TEST_ENV.VITE_DEMO_CODE_REVIEWER,
+      other: TEST_ENV.VITE_DEMO_CODE_OTHER,
+    });
   });
 
-  it('配置后按环境变量取值', async () => {
+  it('缺失任一变量时 configError 列出缺失变量名，不提供默认身份', async () => {
     vi.resetModules();
-    vi.stubEnv('VITE_DEMO_SUBMITTER_ID', 'demo-sub-001');
-    vi.stubEnv('VITE_DEMO_SUBMITTER_NAME', '测试提交人');
-    vi.stubEnv('VITE_DEMO_REVIEWER_ID', 'demo-rev-001');
-    vi.stubEnv('VITE_DEMO_REVIEWER_NAME', '测试审核人');
-    vi.stubEnv('VITE_DEMO_OTHER_ID', 'demo-oth-001');
-    vi.stubEnv('VITE_DEMO_OTHER_NAME', '测试审批人');
-
+    vi.stubEnv('VITE_DEMO_REVIEWER_NAME', '');
     const mod = await import('../src/config/demoUsers');
-    expect(mod.demoSubmitter).toEqual({ id: 'demo-sub-001', name: '测试提交人' });
-    expect(mod.demoReviewer).toEqual({ id: 'demo-rev-001', name: '测试审核人' });
-    expect(mod.demoOther).toEqual({ id: 'demo-oth-001', name: '测试审批人' });
+    expect(mod.readConfigError()).toContain('VITE_DEMO_REVIEWER_NAME');
+    expect(mod.readConfigError()).toContain('配置缺失');
+    expect(mod.configError).toContain('VITE_DEMO_REVIEWER_NAME');
+    expect(mod.demoReviewer.name).toBe('');
+  });
+
+  it('配置缺失时 App 渲染配置缺失页，不渲染登录表单与业务界面', async () => {
+    vi.stubEnv('VITE_DEMO_OTHER_NAME', '');
+    render(
+      <MemoryRouter initialEntries={['/commission/approvals']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('配置缺失')).toBeInTheDocument();
+    expect(screen.getByText(/VITE_DEMO_OTHER_NAME/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '登录' })).toBeNull();
+    expect(document.querySelector('[data-role="login-form"]')).toBeNull();
+    expect(document.querySelector('[data-role="approvals-page"]')).toBeNull();
   });
 });

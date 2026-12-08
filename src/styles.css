@@ -680,3 +680,98 @@ body {
 .list-error {
   color: var(--red);
 }
+/* ---------- 登录与当前用户 ---------- */
+
+.userbar {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px 32px 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  color: var(--text-sub);
+  font-size: 13px;
+}
+
+.userbar-label strong {
+  color: var(--text);
+}
+
+.userbar-logout {
+  padding: 4px 10px;
+}
+
+.login-page,
+.config-error-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-card,
+.config-error-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 32px;
+  box-shadow: 0 6px 24px rgba(31, 35, 41, 0.06);
+}
+
+.login-title,
+.config-error-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.login-subtitle,
+.config-error-hint {
+  margin: 0 0 24px;
+  color: var(--text-sub);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-label {
+  font-weight: 600;
+}
+
+.login-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.login-input:focus {
+  outline: 2px solid var(--brand-weak);
+  border-color: var(--brand);
+}
+
+.login-submit {
+  margin-top: 6px;
+  width: 100%;
+}
+
+.login-error {
+  margin: 14px 0 0;
+  color: var(--red);
+}
+
+.config-error-message {
+  color: var(--red);
+  background: var(--red-weak);
+  border: 1px solid #f7c9c6;
+  border-radius: 4px;
+  padding: 12px;
+  word-break: break-all;
+}

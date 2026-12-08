@@ -5,78 +5,78 @@
   "files": [
     {
       "file": "ac1-diff-added.png",
-      "bytes": 9166,
-      "sha256": "28d32f6988d60741992bad82713bf090d344fbc4e5bd9685fc6bb0708c950ce1"
+      "bytes": 9172,
+      "sha256": "b06333c2a8affc68e0a999f5462bcf6c03e959499648966c6e6771957244adee"
     },
     {
       "file": "ac1-diff-modified.png",
-      "bytes": 47165,
-      "sha256": "ffa54363955d7bfbeb7340500e02b95b5a4b36150ca63e553b5e545de25f6f91"
+      "bytes": 47037,
+      "sha256": "5f38f9718da006e700cbb8bc1b0c9b4f41d9e765436bdf595614bcbcc898a84f"
     },
     {
       "file": "ac1-diff-overview.png",
-      "bytes": 114460,
-      "sha256": "0bce12d493ac77d82590c9c928b20bfd1de6907570f1cef617862659f9625290"
+      "bytes": 116637,
+      "sha256": "8753739c5d8cbe68a085280d7c26ec6a7937f964476c5ffcd7ec302d68d83098"
     },
     {
       "file": "ac1-diff-removed.png",
-      "bytes": 9315,
-      "sha256": "5ab74b2942314727b9682474f330af98f569ed3e981cd0d1ebac0fc86c52d6e4"
+      "bytes": 9327,
+      "sha256": "df8f513129878f7fdc06fa59e84e4341df9f4ffb5628584b6b742857007027d2"
     },
     {
       "file": "ac1-diff-reordered.png",
-      "bytes": 6407,
-      "sha256": "a9eb8254eaed59257d38f760739821928a74444448913382ae232a88219ff9a4"
+      "bytes": 6412,
+      "sha256": "33f1e3772f82782ac7f8ce58f03139d449a78a91828eb19c43fb38d1dab513f0"
     },
     {
       "file": "ac2-reject-empty-reason.png",
-      "bytes": 83363,
-      "sha256": "849ecd035a18871e1fa9b953b0a436aeb828e26320b509b79df66b94cd6a156c"
+      "bytes": 73916,
+      "sha256": "4be4dc3159b4f31701e3ff6a0601156ce90835ff7b9a6bc40bf096214728415a"
     },
     {
       "file": "ac2-reject-five-chars.png",
-      "bytes": 83611,
-      "sha256": "244441565c2a060a492e41d197c589dd9039ba1a8a67793f48e0a4b374e2243a"
+      "bytes": 83612,
+      "sha256": "e2a30cfeabee858a25673e37c576aa5373e6078411264b73979720378cba0a26"
     },
     {
       "file": "ac2-reject-four-chars.png",
-      "bytes": 84247,
-      "sha256": "e22b9e81594814e8e10eee0c8837acfcfec0780e6297b5a0812db92e21dc7789"
+      "bytes": 84147,
+      "sha256": "dc578b0786011474b0b26996180998d6fd78d052fd38e3a1e96a7721cf7ab917"
     },
     {
       "file": "ac3-other-approver.png",
-      "bytes": 114622,
-      "sha256": "067462b322bf61ac2e72a4666a3d1a225a0bebebad7c3d96f24d751da83ef30e"
+      "bytes": 116922,
+      "sha256": "6ff9d7715006cde82aa38bbf30b06c174b5617bef3051a1139a4bf4b72e48b56"
     },
     {
       "file": "ac3-submitter-action-bar.png",
-      "bytes": 4661,
-      "sha256": "116ef22cc4910f393a41a50f3cbe92329405acf025fc2c76b38dcca63e04a420"
+      "bytes": 4662,
+      "sha256": "7df5bb75839dbcd0ee8ce525ad1764aadb42cefbc5a90ef91248b720a2d0fbf4"
     },
     {
       "file": "ac3-submitter-sole-action.png",
-      "bytes": 58976,
-      "sha256": "9c516133906cb74c1cb10611e9915d331a85ea26e14dcf48fdaa900cee8bd88f"
+      "bytes": 58922,
+      "sha256": "ffc5b831628bea290b461dabe593c1ccf82a616376d5f893ad4e36156694958d"
     },
     {
       "file": "ac3-submitter-view.png",
-      "bytes": 117140,
-      "sha256": "355636f6b95af164f0c4ed346807fe09acb5659b12c576c3b8f017bac39e5117"
+      "bytes": 119373,
+      "sha256": "d7f158f7cf3ab6bafc03b24aa79c1fa26c483868df10e48f95e824af5ac57c8e"
     },
     {
       "file": "extra-approvals-list.png",
-      "bytes": 32709,
-      "sha256": "cf0de5545896b756ec90779fcd5430157df75ab61018223c0268e7c00f00d3cd"
+      "bytes": 34664,
+      "sha256": "a23afb48e8b8e7edec4cdf1e7e7053483894eafab7fc8abc732d7504c1172693"
     },
     {
       "file": "extra-readonly-view.png",
-      "bytes": 85962,
-      "sha256": "10dd23c04d093b920608bba7d3f0f3583cad714b710b44e3785aa7ec93d4244b"
+      "bytes": 82494,
+      "sha256": "b2e6bee4d574950f67dc4b0301b8fc45ca183e71eb7dde3bf481f43c18f704fb"
     },
     {
       "file": "extra-reviewer-view.png",
-      "bytes": 114622,
-      "sha256": "067462b322bf61ac2e72a4666a3d1a225a0bebebad7c3d96f24d751da83ef30e"
+      "bytes": 116838,
+      "sha256": "f8e6cf0ebe46d14cf228af602a9663e0c9d2e60b74930c82fdccb57c5aeba596"
     }
   ]
 }

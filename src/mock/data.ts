@@ -255,33 +255,10 @@ export const OTHER_APPROVER: CurrentUser = {
   permissions: ['commission.rule.view', 'commission.rule.approve'],
 };
 
-/** 有查看权但无审批权（身份由审核人派生，避免再引入一个硬编码账号）。 */
-export const VIEW_ONLY: CurrentUser = {
-  id: demoReviewer.id + '-readonly',
-  name: '只读演示用户',
-  roles: ['commission_viewer'],
-  permissions: ['commission.rule.view'],
-};
-
 /**
- * 按页面查询参数取当前登录取景（mock 专用）。
- *
- * - ?viewer=submitter → 本单提交人李哲本人
- * - ?viewer=other     → 第三个审批人陈可（非提交人、非审核人）
- * - ?viewer=viewer    → 有查看权、无审批权的只读用户
- * - 缺省 / 其他       → 审核人王磊（本单默认登录身份）
- *
- * 兼容旧参数名 ?as=：两者等价，便于早期截图继续可复现。
+ * 登录身份只由 src/auth/session.ts 的登录码会话决定；本文件不解析 URL，
+ * 也不提供任何按查询参数切换身份的入口。
  */
-export function viewerOf(search: string): CurrentUser {
-  const raw = search.startsWith('?') ? search.slice(1) : search;
-  const params = new URLSearchParams(raw);
-  const viewer = params.get('viewer') ?? params.get('as');
-  if (viewer === 'submitter') return SUBMITTER;
-  if (viewer === 'other') return OTHER_APPROVER;
-  if (viewer === 'viewer') return VIEW_ONLY;
-  return REVIEWER;
-}
 
 /** 待审批列表项（按提交时间升序）。 */
 export function buildApprovalList(): ApprovalListItem[] {

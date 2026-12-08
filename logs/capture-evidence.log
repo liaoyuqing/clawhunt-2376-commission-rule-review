@@ -1,4 +1,7 @@
-$ node scripts/capture-evidence.mjs
+$ npm run shots
+
+> clawhunt-2376-commission-rule-review@1.0.0 shots
+> node scripts/capture-evidence.mjs
 
 [evidence] 截图 15 张 → evidence/
   ac1-diff-added.png
@@ -19,5 +22,4 @@ $ node scripts/capture-evidence.mjs
 [evidence] 机器可读日志 → docs/checks/ac-evidence.log
 [evidence] AC 证据行 15 条
 [evidence] DOM 断言 → docs/checks/capture-report.json（15 张图）
-
 EXIT=0

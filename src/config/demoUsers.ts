@@ -1,14 +1,21 @@
 /**
- * 演示身份配置：只从环境变量读取（VITE_DEMO_*），不含任何硬编码身份常量。
+ * 演示身份与登录码配置：只从环境变量读取（VITE_DEMO_*），不提供任何默认身份。
  *
- * 本文件只读环境变量、不含任何密钥；变量缺失时回落到演示默认值并打印一次 warn。
- * 生产环境由登录会话（GET /api/v1/me）注入当前用户，不读这些变量。
+ * 任一变量缺失时 configError 非空，应用只渲染「配置缺失」页，不渲染登录表单与业务界面。
+ * 本文件不含密钥；生产环境由登录会话（GET /api/v1/me）注入当前用户，不读这些变量。
  */
 
-/** 演示用户（仅 id 与显示名，权限由 mock/api.ts 的角色常量决定）。 */
+/** 演示用户（仅 id 与显示名，权限由 mock/data.ts 的角色定义决定）。 */
 export interface DemoUser {
   id: string;
   name: string;
+}
+
+/** 演示登录码：三个码分别对应三个演示身份，只在本地演示环境使用。 */
+export interface DemoCodes {
+  submitter: string;
+  reviewer: string;
+  other: string;
 }
 
 interface EnvRecord {
@@ -17,44 +24,54 @@ interface EnvRecord {
 
 const env = (import.meta.env ?? {}) as EnvRecord;
 
-/** 演示默认值：只在 VITE_DEMO_* 未配置时使用（.env.example 给出同样一组样例）。 */
-const DEFAULTS = {
-  submitterId: 'u-1021',
-  submitterName: '李哲',
-  reviewerId: 'u-9001',
-  reviewerName: '王磊',
-  otherId: 'u-1033',
-  otherName: '陈可',
-};
+/** 必须配置的九个变量；缺失项会原样出现在 configError 中。 */
+export const DEMO_ENV_KEYS = [
+  'VITE_DEMO_SUBMITTER_ID',
+  'VITE_DEMO_SUBMITTER_NAME',
+  'VITE_DEMO_REVIEWER_ID',
+  'VITE_DEMO_REVIEWER_NAME',
+  'VITE_DEMO_OTHER_ID',
+  'VITE_DEMO_OTHER_NAME',
+  'VITE_DEMO_CODE_SUBMITTER',
+  'VITE_DEMO_CODE_REVIEWER',
+  'VITE_DEMO_CODE_OTHER',
+] as const;
 
-let missing = 0;
-
-/** 读取一个环境变量；空串/未设置都视为缺失，计入一次 warn。 */
-function read(key: string, fallback: string): string {
+/** 读取一个变量；未设置或空白都算缺失。 */
+function read(key: string): string {
   const value = env[key];
-  if (typeof value === 'string' && value.trim() !== '') return value.trim();
-  missing += 1;
-  return fallback;
+  return typeof value === 'string' ? value.trim() : '';
 }
 
-/** 本单提交人（默认登录身份之一，无审批权）。 */
+/** 现场计算缺失项（测试可在渲染前改变环境变量，再调用本函数）。 */
+export function readConfigError(): string {
+  const missing = DEMO_ENV_KEYS.filter((key) => read(key) === '');
+  if (missing.length === 0) return '';
+  return '配置缺失：缺少环境变量 ' + missing.join('、');
+}
+
+/** 模块加载时的配置状态；App 渲染前会再读一次，便于测试注入。 */
+export const configError: string = readConfigError();
+
+/** 三个演示身份；配置缺失时字段为空，但 App 会先渲染配置缺失页，不会使用空身份。 */
 export const demoSubmitter: DemoUser = {
-  id: read('VITE_DEMO_SUBMITTER_ID', DEFAULTS.submitterId),
-  name: read('VITE_DEMO_SUBMITTER_NAME', DEFAULTS.submitterName),
+  id: read('VITE_DEMO_SUBMITTER_ID'),
+  name: read('VITE_DEMO_SUBMITTER_NAME'),
 };
 
-/** 本单审核人（默认登录身份，有 commission.rule.approve）。 */
 export const demoReviewer: DemoUser = {
-  id: read('VITE_DEMO_REVIEWER_ID', DEFAULTS.reviewerId),
-  name: read('VITE_DEMO_REVIEWER_NAME', DEFAULTS.reviewerName),
+  id: read('VITE_DEMO_REVIEWER_ID'),
+  name: read('VITE_DEMO_REVIEWER_NAME'),
 };
 
-/** 第三个审批人：既不是提交人也不是审核人，用来演示「非提交人即可审批」。 */
 export const demoOther: DemoUser = {
-  id: read('VITE_DEMO_OTHER_ID', DEFAULTS.otherId),
-  name: read('VITE_DEMO_OTHER_NAME', DEFAULTS.otherName),
+  id: read('VITE_DEMO_OTHER_ID'),
+  name: read('VITE_DEMO_OTHER_NAME'),
 };
 
-if (missing > 0) {
-  console.warn('VITE_DEMO_* 未配置，使用演示默认值');
-}
+/** 三个登录码；不打印、不拼进错误文案，错误提示统一为「登录码无效」。 */
+export const demoCodes: DemoCodes = {
+  submitter: read('VITE_DEMO_CODE_SUBMITTER'),
+  reviewer: read('VITE_DEMO_CODE_REVIEWER'),
+  other: read('VITE_DEMO_CODE_OTHER'),
+};

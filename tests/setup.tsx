@@ -1,30 +1,29 @@
-// 每个测试文件都 import 本模块：jest-dom 的 matcher 扩展在这里注册，
-// 不依赖 vitest.setupFiles 的相对路径解析。
+// 每个测试文件都 import 本模块：jest-dom matcher 在这里注册；
+// 页面级用例统一走「先登录、再渲染 App」的真实入口，不注入 SessionContext。
 import '@testing-library/jest-dom/vitest';
 
 import { render } from '@testing-library/react';
-import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { SessionContext } from '../src/session';
-import type { CurrentUser } from '../src/types';
-import { REVIEWER } from '../src/mock/data';
+import { MemoryRouter } from 'react-router-dom';
+import { App } from '../src/App';
+import { demoCodes } from '../src/config/demoUsers';
+import { logout, mockLogin } from '../src/auth/session';
 
-/** 用指定用户与初始路由渲染组件；带 :vid 的路由会真正挂上 Route 以便 useParams 取到版本号。 */
-export function renderWithSession(
-  ui: ReactElement,
-  opts: { user?: CurrentUser; route?: string } = {},
-) {
-  const user = opts.user ?? REVIEWER;
-  const route = opts.route ?? '/commission/approvals';
-  const result = render(
-    <SessionContext.Provider value={user}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path="/commission/approvals" element={ui} />
-          <Route path="/commission/rules/versions/:vid/review" element={ui} />
-        </Routes>
-      </MemoryRouter>
-    </SessionContext.Provider>
+export type DemoRole = keyof typeof demoCodes;
+
+/** 用指定角色的登录码建立会话；失败直接抛错，避免测试静默使用空身份。 */
+export function loginAs(role: DemoRole) {
+  logout();
+  const result = mockLogin(demoCodes[role]);
+  if (!result.ok) throw new Error('测试登录失败: ' + result.error);
+  return result.user;
+}
+
+/** 先登录，再按指定路由渲染完整 App（含登录门禁与用户条）。 */
+export function renderAs(role: DemoRole, route = '/commission/approvals') {
+  loginAs(role);
+  return render(
+    <MemoryRouter initialEntries={[route]}>
+      <App />
+    </MemoryRouter>,
   );
-  return result;
 }

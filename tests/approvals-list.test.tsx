@@ -1,7 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { ApprovalsPage } from '../src/pages/ApprovalsPage';
-import { renderWithSession } from './setup';
+import { renderAs } from './setup';
 import { buildApprovalList } from '../src/mock/data';
 
 /** 读取某一行的「提交时间」单元格文本。 */
@@ -17,7 +16,7 @@ describe('待审批列表页', () => {
   });
 
   it('按提交时间升序渲染全部待审批版本', async () => {
-    renderWithSession(<ApprovalsPage />);
+    renderAs('reviewer');
     const rows = await screen.findAllByRole('row');
     // 表头 1 行 + 数据 3 行
     expect(rows).toHaveLength(4);
@@ -35,7 +34,7 @@ describe('待审批列表页', () => {
 
   it('列表项带提交人与提交时间，并给出变更条数', async () => {
     const items = buildApprovalList();
-    renderWithSession(<ApprovalsPage />);
+    renderAs('reviewer');
     const rows = await screen.findAllByRole('row');
     const first = rows[1];
     expect(within(first).getByRole('cell', { name: items[0].version.submitted_by.name })).toBeInTheDocument();

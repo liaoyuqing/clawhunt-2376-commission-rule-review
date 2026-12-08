@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T06:04:44.989Z",
+  "generated_at": "2026-12-08T06:56:02.135Z",
   "screenshot_count": 15,
   "screenshots": [
     "ac1-diff-added.png",
@@ -98,7 +98,7 @@
     },
     {
       "ac": "AC3",
-      "item": "非提交人（?viewer=other）打开审批页时的操作按钮",
+      "item": "非提交人（第三审批人登录）打开审批页时的操作按钮",
       "expected": "当前用户不是提交人，即使未被指定为本版本审核人也能看到批准与驳回，且不显示撤回提交",
       "actual": "批准按钮数=1，驳回按钮数=1，撤回按钮数=0，操作区模式=approver",
       "evidence": "evidence/ac3-other-approver.png"

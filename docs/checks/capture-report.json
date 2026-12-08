@@ -1,12 +1,18 @@
 {
   "generator": "scripts/capture-evidence.mjs",
-  "generated_at": "2026-12-08T06:04:44.989Z",
+  "generated_at": "2026-12-08T06:56:02.136Z",
   "count": 15,
   "files": [
     {
       "file": "ac1-diff-added.png",
-      "view": "review?viewer=reviewer（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "分组条数徽标",
           "expected": "1 条",
@@ -35,8 +41,14 @@
     },
     {
       "file": "ac1-diff-removed.png",
-      "view": "review?viewer=reviewer（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "分组条数徽标",
           "expected": "1 条",
@@ -71,8 +83,14 @@
     },
     {
       "file": "ac1-diff-modified.png",
-      "view": "review?viewer=reviewer（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "分组条数徽标",
           "expected": "2 条",
@@ -131,8 +149,14 @@
     },
     {
       "file": "ac1-diff-reordered.png",
-      "view": "review?viewer=reviewer（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "分组条数徽标",
           "expected": "1 条",
@@ -167,8 +191,14 @@
     },
     {
       "file": "ac1-diff-overview.png",
-      "view": "review?viewer=reviewer（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "四组分区顺序",
           "expected": "added,removed,modified,reordered",
@@ -191,8 +221,14 @@
     },
     {
       "file": "ac2-reject-empty-reason.png",
-      "view": "review?viewer=reviewer（驳回弹层）",
+      "view": "review（审核人登录，驳回弹层）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "确认驳回按钮 disabled",
           "expected": "true",
@@ -215,8 +251,14 @@
     },
     {
       "file": "ac2-reject-four-chars.png",
-      "view": "review?viewer=reviewer（驳回弹层）",
+      "view": "review（审核人登录，驳回弹层）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "确认驳回按钮 disabled",
           "expected": "true",
@@ -239,8 +281,14 @@
     },
     {
       "file": "ac2-reject-five-chars.png",
-      "view": "review?viewer=reviewer（驳回弹层）",
+      "view": "review（审核人登录，驳回弹层）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "确认驳回按钮 disabled",
           "expected": "false",
@@ -263,8 +311,14 @@
     },
     {
       "file": "ac3-submitter-view.png",
-      "view": "review?viewer=submitter",
+      "view": "review（提交人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        },
         {
           "name": "批准按钮数",
           "expected": "0",
@@ -305,8 +359,14 @@
     },
     {
       "file": "ac3-submitter-action-bar.png",
-      "view": "review?viewer=submitter（底部操作区）",
+      "view": "review（提交人登录，底部操作区）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        },
         {
           "name": "操作区内批准按钮数",
           "expected": "0",
@@ -329,8 +389,14 @@
     },
     {
       "file": "ac3-submitter-sole-action.png",
-      "view": "review?viewer=submitter（底部近景）",
+      "view": "review（提交人登录，底部近景）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        },
         {
           "name": "批准按钮数",
           "expected": "0",
@@ -365,8 +431,14 @@
     },
     {
       "file": "ac3-other-approver.png",
-      "view": "review?viewer=other（第三审批人）",
+      "view": "review（第三审批人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "陈可",
+          "actual": "陈可",
+          "pass": true
+        },
         {
           "name": "批准按钮数",
           "expected": "1",
@@ -401,8 +473,14 @@
     },
     {
       "file": "extra-reviewer-view.png",
-      "view": "review（默认审核人）",
+      "view": "review（审核人登录）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "批准按钮数",
           "expected": "1",
@@ -449,8 +527,14 @@
     },
     {
       "file": "extra-readonly-view.png",
-      "view": "review?viewer=viewer（只读）",
+      "view": "review（提交人登录，打开他人提交的 ver-004）",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "李哲",
+          "actual": "李哲",
+          "pass": true
+        },
         {
           "name": "操作区内按钮数",
           "expected": "0",
@@ -469,6 +553,12 @@
       "file": "extra-approvals-list.png",
       "view": "commission/approvals",
       "assertions": [
+        {
+          "name": "登录身份",
+          "expected": "王磊",
+          "actual": "王磊",
+          "pass": true
+        },
         {
           "name": "待审批行数",
           "expected": "3",

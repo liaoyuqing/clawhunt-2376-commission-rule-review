@@ -1,13 +1,15 @@
-$ node node_modules/vite/bin/vite.js build
+$ npm run build
+
+> clawhunt-2376-commission-rule-review@1.0.0 build
+> tsc --noEmit && vite build
 
 vite v5.4.8 building for production...
 transforming...
-✓ 48 modules transformed.
+✓ 51 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.32 kB
-dist/assets/index-CPxhXeBV.css   25.43 kB │ gzip:  4.94 kB
-dist/assets/index-B4kB4cuZ.js   190.36 kB │ gzip: 60.75 kB
-✓ built in 935ms
-
+dist/assets/index-n40MV23C.css   26.60 kB │ gzip:  5.19 kB
+dist/assets/index-C62SMGzO.js   193.15 kB │ gzip: 61.62 kB
+✓ built in 603ms
 EXIT=0

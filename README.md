@@ -69,7 +69,7 @@ npm run shots:manifest
 
 ```bash
 npm install          # 1. 装依赖（版本由 package.json 锁定）
-npm test             # 2. 组件测试：12 个文件 35 条
+npm test             # 2. 组件测试：13 个文件 41 条
 npx tsc --noEmit     # 3. 类型检查
 npm run build        # 4. 生产构建
 npm run verify:shots # 5. 校验 15 张证据截图（hash + 抓图时的 DOM 断言）
@@ -83,40 +83,47 @@ npm run verify:shots # 5. 校验 15 张证据截图（hash + 抓图时的 DOM �
 
 全对时打印 `15/15 evidence files verified（hash + DOM assertions）` 并以 0 退出，任一不符会打印具体差异并以 1 退出。
 
-### 2.2 环境变量（演示身份）
+### 2.2 环境变量与演示登录
 
-演示用的三个登录身份从环境变量读取，**代码里没有硬编码的账号常量**（默认值集中在 `src/config/demoUsers.ts`，与 `.env.example` 给出的样例一致）：
+演示身份与登录码**全部**从环境变量读取，代码里没有任何默认身份兜底、没有账号常量。九项缺一不可：
 
-| 变量 | 含义 | `.env.example` 样例 |
-| --- | --- | --- |
-| `VITE_DEMO_SUBMITTER_ID` / `VITE_DEMO_SUBMITTER_NAME` | 本单提交人（无审批权） | 见 `.env.example` |
-| `VITE_DEMO_REVIEWER_ID` / `VITE_DEMO_REVIEWER_NAME` | 本单审核人（有 `commission.rule.approve`） | 见 `.env.example` |
-| `VITE_DEMO_OTHER_ID` / `VITE_DEMO_OTHER_NAME` | 第三个审批人（非提交人、非审核人） | 见 `.env.example` |
+| 变量 | 含义 |
+| --- | --- |
+| `VITE_DEMO_SUBMITTER_ID` / `VITE_DEMO_SUBMITTER_NAME` | 本单提交人（无审批权） |
+| `VITE_DEMO_REVIEWER_ID` / `VITE_DEMO_REVIEWER_NAME` | 本单审核人（有 `commission.rule.approve`） |
+| `VITE_DEMO_OTHER_ID` / `VITE_DEMO_OTHER_NAME` | 第三个审批人（非提交人、非本版本审核人） |
+| `VITE_DEMO_CODE_SUBMITTER` | 提交人登录码 |
+| `VITE_DEMO_CODE_REVIEWER` | 审核人登录码 |
+| `VITE_DEMO_CODE_OTHER` | 第三审批人登录码 |
 
 ```bash
-cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默认值，并在控制台 warn 一次
+cp .env.example .env   # 按样例填九项；任一缺失或为空，应用只显示「配置缺失」页
 ```
 
-这些变量只用于本地演示与截图（`?viewer=` 切身份时读取）；**生产环境由登录会话 `GET /api/v1/me` 注入当前用户**，不读这些变量，也没有任何密钥或跨环境配置写进前端代码。
+登录流程：
 
-页面支持用查询参数切换 mock 身份，便于核对四种视角：
+1. 未登录时打开任意路由都先渲染登录页（只有「演示登录码」一个输入框，不展示任何码或身份提示）。
+2. 输入的码只与三个 `VITE_DEMO_CODE_*` 比对；码错误（含空串）统一提示「登录码无效」，不建立会话。
+3. 成功后 token 存 `sessionStorage`，服务层用**内存会话表** `resolveSession(token)` 取当前用户；页面刷新可恢复，关闭标签页后内存表清空。
+4. 「退出登录」清空 token 与内存表项，回到登录页。
 
-| 查询参数 | 身份 | 权限 |
+三个演示角色：
+
+| 登录码变量 | 身份 | 权限与行为 |
 | --- | --- | --- |
-| 无（默认） | 王磊（本单审核人） | 有 `commission.rule.approve`，可批准/驳回 |
-| `?viewer=submitter` | 李哲（本单提交人，与审核人是两个人） | 只看得到「撤回提交」，批准/驳回不渲染 |
-| `?viewer=other` | 陈可（第三个审批人，既非提交人也非本版本审核人） | 有 `commission.rule.approve`，同样可批准/驳回 |
-| `?viewer=viewer` | 只读演示用户 | 无审批权限，只读 |
+| `VITE_DEMO_CODE_REVIEWER` | 王磊（本单审核人） | 有 `commission.rule.approve`，可批准/驳回 |
+| `VITE_DEMO_CODE_SUBMITTER` | 李哲（本单提交人，与审核人是两个人） | 只显示「撤回提交」，批准/驳回与驳回原因输入都不渲染 |
+| `VITE_DEMO_CODE_OTHER` | 陈可（第三审批人，既非提交人也非本版本审核人） | 有 `commission.rule.approve`，同样可批准/驳回 |
 
-> `?as=submitter` 与 `?viewer=submitter` 等价（早期截图用的旧参数名），两种写法都能复现同一视角。
+不再支持 `?viewer=` / `?as=` 切身份；**身份不来自 URL、localStorage 明文或代码常量**，只来自登录码换取的会话。这些变量只用于本地演示与截图；生产环境由登录会话 `GET /api/v1/me` 注入当前用户，不读这些变量。
 
 ## 3. 逐条测试与预期输出
 
-共 12 个测试文件、35 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
+共 13 个测试文件、41 条用例，全部用 Vitest + Testing Library。运行 `npm test` 的预期结尾输出：
 
 ```
- Test Files  12 passed (12)
-      Tests  35 passed (35)
+ Test Files  13 passed (13)
+      Tests  41 passed (41)
 ```
 
 逐条对应关系（文件 → 用例 → 断言内容 → 提案承诺）：
@@ -138,7 +145,7 @@ cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默�
 | 13 | `tests/reject-reason.test.tsx` | 未填原因直接点击确认时接口零调用 | 点击 disabled 按钮后 `mockState.actions` 长度为 0（接口零调用） | AC2 + 提案「组件测试：…断言确认按钮 disabled 且接口零调用」 |
 | 14 | `tests/reject-reason.test.tsx` | 填写 5 字后确认会调用驳回接口 | `actions` 长度 1，type=`reject`，reason=`阶梯档位不一致` | AC2 + 提案「5 字可提交」 |
 | 15 | `tests/submitter-view.test.tsx` | 不显示批准与驳回按钮，只显示撤回提交 | 查询「批准」「驳回」「确认批准」「确认驳回」均查不到；「撤回提交」存在 | AC3 + 提案「提交人本人查看时…批准与驳回都不渲染」 |
-| 16 | `tests/submitter-view.test.tsx` | 提交人本人视角的按钮区标记为 submitter 模式 | 操作区 `data-action-mode="submitter"`，且有「审批操作由审核人 王磊 执行」说明行 | AC3 |
+| 16 | `tests/submitter-view.test.tsx` | 提交人本人视角的按钮区标记为 submitter 模式 | 操作区 `data-action-mode="submitter"`，且有「审批操作由审核人 <审核人姓名> 执行」说明行（姓名来自环境变量） | AC3 |
 | 17 | `tests/permission.test.tsx` | 底部无操作按钮并提示无审批权限 | 提示「你当前无审批权限」存在；批准/驳回/撤回提交三个按钮都查不到 | 提案「无 `commission.rule.approve` 的被审批人只能查看」 |
 | 18 | `tests/approve-flow.test.tsx` | 未确认前不调用接口 | 点「批准」先弹二次确认；未确认时 `actions` 长度 0；点「取消」后仍为 0 | 提案「批准：二次确认弹窗…确认后才提交」 |
 | 19 | `tests/approve-flow.test.tsx` | 确认后调用批准接口，弹窗文案含生效日期 | 弹窗含「批准后将在 2026-12-15 自动生效」；确认后 `actions` 长度 1 且 type=`approve` | 提案「批准确认弹窗必须带生效日期」 |
@@ -149,15 +156,21 @@ cp .env.example .env   # 不配置也能跑：全部缺失时回落到演示默�
 | 24 | `tests/diff-rules.test.ts` | 阶梯与折扣系数以嵌套小表格行给出 | 阶梯含「新增档位」；折扣第二行 `{oldFactor:0.95, nextFactor:0.92}` | 提案「阶梯与折扣系数用小表格对比」 |
 | 25 | `tests/diff-rules.test.ts` | 分组顺序常量为 新增 → 删除 → 修改 → 仅调序 | 常量数组断言 | 提案分组顺序 |
 | 26 | `tests/diff-rules.test.ts` | 两版完全相同时产出空分组 | 相同输入产出 0 条差异 | 提案「先判断「字段值全等但 index 不同」再归入调序组」 |
-| 27 | `tests/ac3-submitter-view.test.tsx` | mock 数据里提交人与审核人不是同一个人 | 提交人（`SUBMITTER`）与审核人（`REVIEWER`）来自两组不同环境变量，两者 id 不相等 | AC3 前提：提交人与审核人必须可区分 |
-| 28 | `tests/ac3-submitter-view.test.tsx` | `?viewer=submitter`：只有「撤回提交」 | 「撤回提交」存在；批准/驳回/确认批准/确认驳回 `queryByRole` 均为 null；驳回原因输入框与批准弹层都不在 DOM | AC3（正面）|
-| 29 | `tests/ac3-submitter-view.test.tsx` | 默认视角 = 审核人：批准与驳回存在 | 「批准」「驳回」存在；「撤回提交」查不到 | AC3（反面，证明按钮不是永久隐藏）|
-| 30 | `tests/ac3-submitter-view.test.tsx` | 两种视角下四类差异分区仍完整渲染 | `[data-diff-section]` 顺序均为 added/removed/modified/reordered | AC1 + AC3（差异视图与身份无关）|
-| 31 | `tests/ac3-submitter-view.test.tsx` | `?viewer=other`：非提交人但不是本版本审核人，同样看到批准与驳回 | 陈可 id 既不是提交人也不是 `reviewer`；「批准」「驳回」存在，「撤回提交」查不到 | AC3（证明审批权只由「非提交人 + 权限位」决定，不绑定特定审计人）|
-| 32 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 未配置时回落到默认值并 warn | 三个演示身份 id 均非空且互不相同；`console.warn` 收到「VITE_DEMO_* 未配置，使用演示默认值」 | 安全要求「配置只从环境变量读取」，缺失时行为可预期 |
-| 33 | `tests/demo-users-env.test.tsx` | `VITE_DEMO_*` 配置后按环境变量取值 | 六个变量分别注入后，`demoSubmitter` / `demoReviewer` / `demoOther` 的 id 与名字逐项相等 | 安全要求「身份与配置来自环境变量，不硬编码」 |
-| 34 | `tests/reordered-purity.test.ts` | 仅调序组每一行字段值与旧版逐字相同，只有顺序变化 | `r-003` 的 `scalarsEqual` 与 `nestedEqual` 均为 true，`order_index` 3→2，且不同时出现在修改组 | AC1「仅调整顺序」的定义（reordered 行不允许夹带改值） |
-| 35 | `tests/reordered-purity.test.ts` | 调序行被改值后归入修改组，伪造的 reordered 分类被自检拒绝 | 把 `r-003.base_rate` 改成 260 后：reordered 不含它、modified 含它且附注「旧序 3 → 新序 2」；硬塞进 reordered 时 `assertDiffClassification` 抛错 `/仅调序/` | AC1 + 5.3.1 分类自检 |
+| 27 | `tests/ac3-submitter-view.test.tsx` | mock 数据里提交人与审核人不是同一个人 | `PENDING_VERSION.submitted_by` 等于 `SUBMITTER`，`reviewer` 等于 `REVIEWER`，两者 id 不相等 | AC3 前提：提交人与审核人必须可区分 |
+| 28 | `tests/ac3-submitter-view.test.tsx` | 用提交人登录码进入：只有「撤回提交」 | 当前用户 = 提交人；「撤回提交」存在；批准/驳回/确认批准/确认驳回 `queryByRole` 均为 null；驳回原因输入框与批准弹层都不在 DOM；说明行含审核人姓名 | AC3（正面）|
+| 29 | `tests/ac3-submitter-view.test.tsx` | 用审核人登录码进入（非提交人）：批准与驳回存在 | 当前用户 = 审核人；「批准」「驳回」存在；「撤回提交」查不到 | AC3（反面，证明按钮不是永久隐藏）|
+| 30 | `tests/ac3-submitter-view.test.tsx` | 用第三审批人登录码进入：非提交人且非本版本审核人，同样能审批 | 其 id 既不是提交人也不是 `reviewer`；「批准」「驳回」存在，「撤回提交」查不到 | AC3（审批权只由「非提交人 + 权限位」决定）|
+| 31 | `tests/ac3-submitter-view.test.tsx` | URL 上的 `?viewer=reviewer` 不会切换身份 | 提交人码登录后即使带该参数，当前用户仍是提交人，仍只有「撤回提交」 | 安全要求「身份不来自 URL」 |
+| 32 | `tests/ac3-submitter-view.test.tsx` | 三个登录身份下四类差异分区仍完整渲染 | 依次登录三种角色，`[data-diff-section]` 顺序均为 added/removed/modified/reordered | AC1 + AC3（差异视图与身份无关）|
+| 33 | `tests/demo-users-env.test.tsx` | 九项环境变量齐全时按配置取值 | `configError` 为空；三个身份与三个登录码逐项等于注入值 | 安全要求「配置只从环境变量读取」 |
+| 34 | `tests/demo-users-env.test.tsx` | 缺失任一变量时 `configError` 列出变量名，不提供默认身份 | `readConfigError()` / `configError` 含 `VITE_DEMO_REVIEWER_NAME`；`demoReviewer.name` 为空串 | 安全要求「无默认身份兜底」 |
+| 35 | `tests/demo-users-env.test.tsx` | 配置缺失时 App 只渲染配置缺失页 | 页面含「配置缺失」与缺失变量名；登录表单、待审批列表都不在 DOM | 安全要求「配置缺失不渲染业务界面」 |
+| 36 | `tests/reordered-purity.test.ts` | 仅调序组每一行字段值与旧版逐字相同，只有顺序变化 | `r-003` 的 `scalarsEqual` 与 `nestedEqual` 均为 true，`order_index` 3→2，且不同时出现在修改组 | AC1「仅调整顺序」的定义（reordered 行不允许夹带改值） |
+| 37 | `tests/reordered-purity.test.ts` | 调序行被改值后归入修改组，伪造的 reordered 分类被自检拒绝 | 把 `r-003.base_rate` 改成 260 后：reordered 不含它、modified 含它且附注「旧序 3 → 新序 2」；硬塞进 reordered 时 `assertDiffClassification` 抛错 `/仅调序/` | AC1 + 5.3.1 分类自检 |
+| 38 | `tests/login.test.tsx` | 登录码错误时不建立会话 | 提示「登录码无效」；无待审批列表；`sessionStorage` 无 token；`restoreSession()` 为 null | 安全要求「登录码错误即拒绝」 |
+| 39 | `tests/login.test.tsx` | 正确登录码建立会话并进入列表 | 列表标题出现；当前用户 = 审核人；`sessionStorage` 有 token | 登录门禁 |
+| 40 | `tests/login.test.tsx` | 退出登录清 token 与会话 | 回到登录页；token 为 null；`restoreSession()` 为 null | 登录门禁 |
+| 41 | `tests/login.test.tsx` | `mockLogin` 对空码与错误码返回统一错误 | 两次都返回 `{ ok:false, error:'登录码无效' }`，不泄露码信息 | 安全要求「不泄露码的任何信息」 |
 
 真实测试日志见 `logs/` 目录（`npm test` / `npm run typecheck` / `npm run build` / `npm run verify:shots` 的原始输出，末尾带真实 EXIT）。
 
@@ -183,10 +196,13 @@ src/
   components/ActionBar.tsx      底部操作（批准二次确认 / 驳回必填原因 / 撤回）
   pages/ApprovalsPage.tsx       /commission/approvals
   pages/ReviewPage.tsx          /commission/rules/versions/:vid/review
-  session.tsx                   当前用户上下文（mock，对接 S2-IAM）
-  config/demoUsers.ts           演示身份：只从 VITE_DEMO_* 读取，缺失回落默认值
-  vite-env.d.ts                 Vite 环境变量类型声明
-tests/                       12 个测试文件、35 条用例（setup.tsx 同时注册 jest-dom matcher）
+  session.tsx                   当前用户上下文（登录会话 → React Context，对接 S2-IAM）
+  auth/session.ts               登录码校验、token 与内存会话表（mock 登录）
+  pages/LoginPage.tsx           演示登录码登录页
+  pages/ConfigErrorPage.tsx     九项环境变量缺失时的「配置缺失」页
+  config/demoUsers.ts           演示身份与登录码：只从九个 VITE_DEMO_* 读取，无默认值
+  vite-env.d.ts                 Vite 环境变量类型声明（九项）
+tests/                       13 个测试文件、41 条用例（tests/env.ts 注入九个 VITE_DEMO_*，setup.tsx 同时注册 jest-dom matcher）
 scripts/capture-evidence.mjs   Playwright 真实渲染截图脚本（可选，重出截图用；抓图时同步记录 DOM 断言）
 scripts/verify-shots.mjs       离线校验证据链（字节数 + SHA-256 + capture-report 的 DOM 断言，无第三方依赖）
 scripts/update-shots-manifest.mjs 重出截图后重算 manifest（同样只用 Node 标准库）
@@ -246,7 +262,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 
 「仅调序」的定义是**该行全部字段值（标量、阶梯、折扣）与旧版逐字相同，只有顺序变化**；字段有任何差异就必须落到「修改」组，调序信息降级为 `orderNote` 附注。
 
-`src/utils/diff-rules.ts` 在 `diffRules()` 返回前调用 `assertDiffClassification()` 做反向校验：reordered 行若存在字段差异、或顺序其实没变，直接抛错；modified 行若没有任何字段差异也抛错。这样错误分类会在单测与运行时立刻暴露，而不是等到看截图才发现。对应单测见第 3 节第 34–35 条。
+`src/utils/diff-rules.ts` 在 `diffRules()` 返回前调用 `assertDiffClassification()` 做反向校验：reordered 行若存在字段差异、或顺序其实没变，直接抛错；modified 行若没有任何字段差异也抛错。这样错误分类会在单测与运行时立刻暴露，而不是等到看截图才发现。对应单测见第 3 节第 36–37 条。
 
 ### 5.4 影响预估口径
 
@@ -260,7 +276,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 | 判定 | 依据 | 行为 |
 | --- | --- | --- |
 | 有审批权 | `currentUser.permissions` 含 `commission.rule.approve` | 显示「批准」「驳回」 |
-| 提交人本人 | `version.submitted_by.id === currentUser.id` | 只显示「撤回」，批准与驳回**不渲染**（AC3） |
+| 提交人本人 | `version.submitted_by.id === currentUser.id` | 只显示「撤回」，批准与驳回**不渲染**（AC3）；`reviewer` 字段只用于展示 |
 | 无审批权 | 两者都不满足 | 只读，底部无任何操作按钮，提示「你当前无审批权限」 |
 
 三个分支互斥：提交人本人优先于审批权限判定（自己提交的版本不能自己批）。
@@ -278,7 +294,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 | `approveVersion(vid)` | `POST /api/v1/commission/rules/versions/{vid}/approve` | 同上 | 批准 |
 | `rejectVersion(vid, reason)` | `POST /api/v1/commission/rules/versions/{vid}/reject` | 同上 | 驳回，原因 5–500 字 |
 | `withdrawVersion(vid)` | `POST /api/v1/commission/rules/versions/{vid}/withdraw` | 同上 | 撤回 |
-| `SessionContext` 当前用户 | `GET /api/v1/me` | `src/session.tsx` | 返回 `{ id, name, roles, permissions }` |
+| 当前用户 | `GET /api/v1/me` | `src/auth/session.ts` + `src/session.tsx` | 真实环境用服务端会话换用户；演示环境用登录码换 token，再查内存会话表 |
 
 替换方式：只改 `src/mock/api.ts` 的函数体与 `src/session.tsx` 的取用户逻辑，页面组件不需要改。
 
@@ -304,12 +320,12 @@ logs/                         真实测试日志（含 verify-shots.log）
 | `ac2-reject-empty-reason.png` | 驳回弹层，原因文本域为空，「确认驳回」按钮为禁用态 |
 | `ac2-reject-four-chars.png` | 驳回弹层，已填 4 个字，「确认驳回」仍为禁用态 |
 | `ac2-reject-five-chars.png` | 驳回弹层，已填 5 个字，「确认驳回」变为可点击 |
-| `ac3-submitter-view.png` | 提交人本人视角整页，底部只有「撤回提交」，无批准/驳回 |
+| `ac3-submitter-view.png` | 用提交人登录码进入的整页：当前用户为提交人，底部只有「撤回提交」，无批准/驳回 |
 | `ac3-submitter-action-bar.png` | 提交人本人视角底部操作区特写（说明行 + 「撤回提交」） |
-| `ac3-other-approver.png` | 第三个审批人（陈可，`?viewer=other`）视角整页：未绑定为本版本审核人，仍显示「批准」「驳回」，无「撤回提交」 |
-| `ac3-submitter-sole-action.png` | 提交人视角近景：顶部提交人「李哲」与审核人「王磊」是两个人，底部只有「撤回提交」，无驳回原因输入 |
-| `extra-reviewer-view.png` | 审批人视角整页：版本信息 + 四类差异 + 右侧影响预估 + 批准/驳回 |
-| `extra-readonly-view.png` | 无审批权限视角，底部提示「你当前无审批权限」，无任何按钮 |
+| `ac3-other-approver.png` | 第三个审批人（用第三登录码进入）视角整页：未绑定为本版本审核人，仍显示「批准」「驳回」，无「撤回提交」 |
+| `ac3-submitter-sole-action.png` | 提交人视角近景：顶部提交人与审核人是两个不同的人，底部只有「撤回提交」，无驳回原因输入 |
+| `extra-reviewer-view.png` | 用审核人登录码进入的整页：版本信息 + 四类差异 + 右侧影响预估 + 批准/驳回 |
+| `extra-readonly-view.png` | 提交人打开他人提交的版本：无审批权限视角，底部提示「你当前无审批权限」，无任何按钮 |
 | `extra-approvals-list.png` | 待审批列表页，3 行，提交时间升序 |
 
 机器可读的同值日志见 `docs/checks/ac-evidence.log`（字段：AC、状态项、期望值、实测值、证据文件），JSON 版见 `docs/checks/ac-evidence.json`。
@@ -319,7 +335,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 证据链分两层校验，两层都在标准五步的第 5 步里，不需要浏览器：
 
 1. **文件层**：`docs/checks/shots-manifest.json` 记录 15 张截图的 `file`、`bytes`、`sha256`，由 Node `crypto` 现场计算写入（非手写）；
-2. **内容层**：`docs/checks/capture-report.json` 记录抓图瞬间从真实 DOM 读到的断言，每张图一组 `{name, expected, actual, pass}`，覆盖该图要证明的状态（例：`ac3-submitter-view.png` → 批准按钮数 0、撤回按钮数 1、提交人 李哲、审核人 王磊；`ac2-reject-four-chars.png` → 确认驳回 disabled=true、原因长度 4、错误文案「驳回原因至少 5 个字，当前 4 个字」；`ac1-diff-overview.png` → 四组顺序与条数 1/1/2/1）。
+2. **内容层**：`docs/checks/capture-report.json` 记录抓图瞬间从真实 DOM 读到的断言，每张图一组 `{name, expected, actual, pass}`，共 15 张、81 条。每条的第一项固定是 `登录身份`（抓图时从 `[data-role="current-user"]` 读到的姓名），证明该图是在对应登录身份下截的；其余断言覆盖该图要证明的状态（例：`ac3-submitter-view.png` → 登录身份=提交人、批准按钮数 0、撤回按钮数 1、审核人=配置里的审核人；`ac2-reject-four-chars.png` → 登录身份=审核人、确认驳回 disabled=true、原因长度 4、错误文案「驳回原因至少 5 个字，当前 4 个字」；`ac1-diff-overview.png` → 四组顺序与条数 1/1/2/1）。
 
 `verify:shots` 同时检查两层，并检查两份清单的文件名一一对应。校验命令与预期输出：
 
@@ -327,7 +343,7 @@ logs/                         真实测试日志（含 verify-shots.log）
 $ npm run verify:shots
 [verify-shots] manifest: docs/checks/shots-manifest.json（15 条）
 [verify-shots] report:   docs/checks/capture-report.json（15 条）
-[verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6… DOM 断言 4 条
+[verify-shots] OK      ac1-diff-added.png 9172 字节 sha256=b06333c2a8af… DOM 断言 5 条
 …（共 15 行 OK，每行都带 DOM 断言条数）
 15/15 evidence files verified（hash + DOM assertions）
 EXIT=0

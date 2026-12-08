@@ -38,6 +38,50 @@ const BASE = 'http://' + LOOPBACK + ':' + PORT;
 const OUT_DIR = path.resolve(ROOT, arg('out', 'evidence'));
 const LOG_DIR = path.resolve(ROOT, 'docs/checks');
 
+/** 读取 .env（只用于本地截图；变量值不打印、不写进任何证据文件）。 */
+async function loadDotEnv() {
+  try {
+    const text = await fs.readFile(path.join(ROOT, '.env'), 'utf8');
+    const out = {};
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (!m) continue;
+      let value = m[2];
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      out[m[1]] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+const FILE_ENV = await loadDotEnv();
+const env = (key) => (process.env[key] ?? FILE_ENV[key] ?? '').trim();
+
+const DEMO_CODES = {
+  submitter: env('VITE_DEMO_CODE_SUBMITTER'),
+  reviewer: env('VITE_DEMO_CODE_REVIEWER'),
+  other: env('VITE_DEMO_CODE_OTHER'),
+};
+
+const DEMO_NAMES = {
+  submitter: env('VITE_DEMO_SUBMITTER_NAME'),
+  reviewer: env('VITE_DEMO_REVIEWER_NAME'),
+  other: env('VITE_DEMO_OTHER_NAME'),
+};
+
+for (const key of Object.keys(DEMO_CODES)) {
+  if (!DEMO_CODES[key] || !DEMO_NAMES[key]) {
+    throw new Error('缺少 .env 中的 VITE_DEMO_CODE_* / VITE_DEMO_*_NAME，无法按登录码截图');
+  }
+}
+
 /** 等待 dev server 就绪。 */
 async function waitForServer(url, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
@@ -88,8 +132,12 @@ function assertion(name, expected, actual) {
 }
 
 /** 记录一张图的断言。 */
+let currentRole = '';
+let currentUserText = '';
+
 function record(file, view, pairs) {
-  report.push({ file, view, assertions: pairs.map((p) => assertion(p[0], p[1], p[2])) });
+  const login = assertion('登录身份', DEMO_NAMES[currentRole], currentUserText);
+  report.push({ file, view, assertions: [login, ...pairs.map((p) => assertion(p[0], p[1], p[2]))] });
 }
 
 /** 读取文本。 */
@@ -101,6 +149,46 @@ async function textOf(page, selector) {
 /** 读取计数。 */
 async function countOf(page, selector) {
   return page.$$eval(selector, (els) => els.length);
+}
+
+/** 退出当前会话并用指定角色的登录码重新登录；身份只从登录页输入，URL 不参与。 */
+async function loginAs(page, role) {
+  const code = DEMO_CODES[role];
+  const name = DEMO_NAMES[role];
+  if (await page.$('[data-role="logout"]')) {
+    await page.click('[data-role="logout"]');
+    await page.waitForSelector('[data-role="login-code"]');
+  } else if (!(await page.$('[data-role="login-code"]'))) {
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-role="login-code"]');
+  }
+
+  await page.fill('[data-role="login-code"]', code);
+  await Promise.all([
+    page.waitForSelector('[data-role="userbar"]'),
+    page.click('[data-role="login-submit"]'),
+  ]);
+  await page.waitForFunction(
+    (expected) => document.querySelector('[data-role="current-user"]')?.textContent === expected,
+    name,
+  );
+  currentRole = role;
+  currentUserText = await textOf(page, '[data-role="current-user"]');
+}
+
+/** 在已登录（SPA 会话仍在内存中）的前提下切换路由，避免整页刷新丢掉 mock 会话。 */
+async function goTo(page, pathname) {
+  await page.evaluate((next) => {
+    history.pushState({}, '', next);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, pathname);
+  await page.waitForTimeout(150);
+}
+
+/** 登录 + 切到指定路由。 */
+async function openAs(page, role, pathname) {
+  await loginAs(page, role);
+  await goTo(page, pathname);
 }
 
 async function main() {
@@ -126,7 +214,7 @@ async function main() {
     const page = await context.newPage();
 
     // ---------- AC1：四类差异分区截图 ----------
-    await page.goto(REVIEW_URL, { waitUntil: 'networkidle' });
+    await openAs(page, 'reviewer', '/commission/rules/versions/ver-003/review');
     await page.waitForSelector('[data-diff-section="modified"]');
     await page.waitForSelector('[data-impact-state="ready"]');
 
@@ -142,6 +230,8 @@ async function main() {
     ];
 
     for (const g of groupShots) {
+      await loginAs(page, 'reviewer');
+      await page.waitForSelector('[data-diff-section="modified"]');
       const el = await page.$('[data-diff-section="' + g.group + '"]');
       if (!el) throw new Error('差异分组未渲染: ' + g.group);
       await el.scrollIntoViewIfNeeded();
@@ -196,7 +286,7 @@ async function main() {
         pairs.push(['仅调序行内无字段级旧值', '0', await countOf(page, '[data-diff-section="reordered"] [data-role="old"]')]);
         pairs.push(['仅调序行内无字段级新值', '0', await countOf(page, '[data-diff-section="reordered"] [data-role="new"]')]);
       }
-      record(g.file, 'review?viewer=reviewer（默认审核人）', pairs);
+      record(g.file, 'review（审核人登录）', pairs);
     }
 
     // 整页差异视图（辅助说明四类同屏）
@@ -213,13 +303,15 @@ async function main() {
     for (const g of groupShots) {
       overviewCounts.push((await textOf(page, '[data-diff-section="' + g.group + '"] [data-role="group-count"]')).replace(' 条', ''));
     }
-    record('ac1-diff-overview.png', 'review?viewer=reviewer（默认审核人）', [
+    record('ac1-diff-overview.png', 'review（审核人登录）', [
       ['四组分区顺序', 'added,removed,modified,reordered', groupOrder.join(',')],
       ['四组条数', '1/1/2/1', overviewCounts.join('/')],
       ['影响预估说明', '仅为试算，不产生记录', await textOf(page, '[data-role="impact-note"]')],
     ]);
 
     // ---------- AC2：驳回未填原因无法提交 ----------
+    await loginAs(page, 'reviewer');
+    await page.waitForSelector('[data-role="reject-btn"]');
     await page.click('[data-role="reject-btn"]');
     await page.waitForSelector('[data-role="reject-dialog"]');
     // 让空文本域失焦，触发一次 touched，错误文案随截图一起可见
@@ -238,7 +330,7 @@ async function main() {
       actual: 'disabled=' + String(disabledEmpty) + '（文本域为空，未填任何原因）',
       evidence: 'evidence/ac2-reject-empty-reason.png',
     });
-    record('ac2-reject-empty-reason.png', 'review?viewer=reviewer（驳回弹层）', [
+    record('ac2-reject-empty-reason.png', 'review（审核人登录，驳回弹层）', [
       ['确认驳回按钮 disabled', 'true', disabledEmpty],
       ['原因文本长度', '0', emptyLength],
       ['错误文案', '请填写驳回原因（5–500 字）', emptyError],
@@ -260,7 +352,7 @@ async function main() {
       actual: 'disabled=' + String(disabledFour) + '（已填 4 个字「原因不足」）',
       evidence: 'evidence/ac2-reject-four-chars.png',
     });
-    record('ac2-reject-four-chars.png', 'review?viewer=reviewer（驳回弹层）', [
+    record('ac2-reject-four-chars.png', 'review（审核人登录，驳回弹层）', [
       ['确认驳回按钮 disabled', 'true', disabledFour],
       ['原因文本长度', '4', fourLength],
       ['错误文案', '驳回原因至少 5 个字，当前 4 个字', fourError],
@@ -280,7 +372,7 @@ async function main() {
       actual: 'enabled=' + String(enabledFive) + '（已填 5 个字「原因不足啊」）',
       evidence: 'evidence/ac2-reject-five-chars.png',
     });
-    record('ac2-reject-five-chars.png', 'review?viewer=reviewer（驳回弹层）', [
+    record('ac2-reject-five-chars.png', 'review（审核人登录，驳回弹层）', [
       ['确认驳回按钮 disabled', 'false', !enabledFive],
       ['原因文本长度', '5', fiveLength],
       ['错误文案为空', '', fiveError],
@@ -290,7 +382,7 @@ async function main() {
     await page.click('[data-role="reject-cancel"]');
 
     // ---------- AC3：提交人本人视角 ----------
-    await page.goto(REVIEW_URL + '?viewer=submitter', { waitUntil: 'networkidle' });
+    await openAs(page, 'submitter', '/commission/rules/versions/ver-003/review');
     await page.waitForSelector('[data-role="action-bar"]');
     const approveCount = await countOf(page, '[data-role="approve-btn"]');
     const rejectCount = await countOf(page, '[data-role="reject-btn"]');
@@ -312,12 +404,12 @@ async function main() {
         '，操作区模式=' + actionMode,
       evidence: 'evidence/ac3-submitter-view.png',
     });
-    record('ac3-submitter-view.png', 'review?viewer=submitter', [
+    record('ac3-submitter-view.png', 'review（提交人登录）', [
       ['批准按钮数', '0', approveCount],
       ['驳回按钮数', '0', rejectCount],
       ['撤回提交按钮数', '1', withdrawCount],
-      ['提交人', '李哲', submitterName],
-      ['审核人', '王磊', reviewerName],
+      ['提交人', DEMO_NAMES.submitter, submitterName],
+      ['审核人', DEMO_NAMES.reviewer, reviewerName],
       ['操作区模式', 'submitter', actionMode],
     ]);
 
@@ -336,10 +428,10 @@ async function main() {
         actual: '操作区可见按钮：撤回提交（批准/驳回均未渲染），提示：' + hintText,
         evidence: 'evidence/ac3-submitter-action-bar.png',
       });
-      record('ac3-submitter-action-bar.png', 'review?viewer=submitter（底部操作区）', [
+      record('ac3-submitter-action-bar.png', 'review（提交人登录，底部操作区）', [
         ['操作区内批准按钮数', '0', barApprove],
         ['操作区内撤回按钮数', '1', barWithdraw],
-        ['提交人提示行', '你是本单提交人，审批操作由审核人 王磊 执行。', hintText],
+        ['提交人提示行', '你是本单提交人，审批操作由审核人 ' + DEMO_NAMES.reviewer + ' 执行。', hintText],
       ]);
     }
 
@@ -353,7 +445,9 @@ async function main() {
     logRow({
       ac: 'AC3',
       item: '提交人本人视角：只有撤回提交，无驳回原因输入',
-      expected: '提交人李哲与审核人王磊是两个不同的人；底部仅「撤回提交」，批准与驳回按钮、驳回原因输入框都不存在',
+      expected:
+        '提交人' + DEMO_NAMES.submitter + '与审核人' + DEMO_NAMES.reviewer +
+        '是两个不同的人；底部仅「撤回提交」，批准与驳回按钮、驳回原因输入框都不存在',
       actual:
         '提交人=' + submitterName + '，审核人=' + reviewerName + '（两人不同，见整页截图 ac3-submitter-view.png）' +
         '，批准按钮数=' + approveCount + '，驳回按钮数=' + rejectCount +
@@ -361,17 +455,17 @@ async function main() {
         '，说明行「' + hintText + '」',
       evidence: 'evidence/ac3-submitter-sole-action.png',
     });
-    record('ac3-submitter-sole-action.png', 'review?viewer=submitter（底部近景）', [
+    record('ac3-submitter-sole-action.png', 'review（提交人登录，底部近景）', [
       ['批准按钮数', '0', approveCount],
       ['驳回按钮数', '0', rejectCount],
       ['驳回原因输入框数', '0', reasonInputs],
       ['撤回提交按钮数', '1', withdrawCount],
-      ['提交人提示行', '你是本单提交人，审批操作由审核人 王磊 执行。', hintText],
+      ['提交人提示行', '你是本单提交人，审批操作由审核人 ' + DEMO_NAMES.reviewer + ' 执行。', hintText],
     ]);
     await page.setViewportSize({ width: 1440, height: 1000 });
 
     // ---------- AC3 反面：非提交人（未绑定为审核人）同样能审批 ----------
-    await page.goto(REVIEW_URL + '?viewer=other', { waitUntil: 'networkidle' });
+    await openAs(page, 'other', '/commission/rules/versions/ver-003/review');
     await page.waitForSelector('[data-role="action-bar"]');
     const otherApprove = await countOf(page, '[data-role="approve-btn"]');
     const otherReject = await countOf(page, '[data-role="reject-btn"]');
@@ -381,7 +475,7 @@ async function main() {
     shots.push('ac3-other-approver.png');
     logRow({
       ac: 'AC3',
-      item: '非提交人（?viewer=other）打开审批页时的操作按钮',
+      item: '非提交人（第三审批人登录）打开审批页时的操作按钮',
       expected: '当前用户不是提交人，即使未被指定为本版本审核人也能看到批准与驳回，且不显示撤回提交',
       actual:
         '批准按钮数=' + otherApprove +
@@ -390,16 +484,16 @@ async function main() {
         '，操作区模式=' + otherMode,
       evidence: 'evidence/ac3-other-approver.png',
     });
-    record('ac3-other-approver.png', 'review?viewer=other（第三审批人）', [
+    record('ac3-other-approver.png', 'review（第三审批人登录）', [
       ['批准按钮数', '1', otherApprove],
       ['驳回按钮数', '1', otherReject],
       ['撤回提交按钮数', '0', otherWithdraw],
       ['操作区模式', 'approver', otherMode],
-      ['提交人', '李哲', await textOf(page, '[data-role="meta-submitter"]')],
+      ['提交人', DEMO_NAMES.submitter, await textOf(page, '[data-role="meta-submitter"]')],
     ]);
 
     // ---------- 补充证据：审批人视角 / 只读视角 / 列表页 ----------
-    await page.goto(REVIEW_URL, { waitUntil: 'networkidle' });
+    await openAs(page, 'reviewer', '/commission/rules/versions/ver-003/review');
     await page.waitForSelector('[data-role="approve-btn"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-reviewer-view.png'), fullPage: true });
     shots.push('extra-reviewer-view.png');
@@ -420,7 +514,7 @@ async function main() {
         '，说明「' + impactNote + '」',
       evidence: 'evidence/extra-reviewer-view.png',
     });
-    record('extra-reviewer-view.png', 'review（默认审核人）', [
+    record('extra-reviewer-view.png', 'review（审核人登录）', [
       ['批准按钮数', '1', reviewerApprove],
       ['驳回按钮数', '1', reviewerReject],
       ['版本号', 'v3', versionNo],
@@ -430,7 +524,7 @@ async function main() {
       ['影响预估说明', '仅为试算，不产生记录', impactNote],
     ]);
 
-    await page.goto(REVIEW_URL + '?viewer=viewer', { waitUntil: 'networkidle' });
+    await openAs(page, 'submitter', '/commission/rules/versions/ver-004/review');
     await page.waitForSelector('[data-role="action-bar"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-readonly-view.png') });
     shots.push('extra-readonly-view.png');
@@ -443,12 +537,12 @@ async function main() {
       actual: '按钮数=' + readonlyButtons + '，提示「' + readonlyTip + '」',
       evidence: 'evidence/extra-readonly-view.png',
     });
-    record('extra-readonly-view.png', 'review?viewer=viewer（只读）', [
+    record('extra-readonly-view.png', 'review（提交人登录，打开他人提交的 ver-004）', [
       ['操作区内按钮数', '0', readonlyButtons],
       ['只读提示', '你当前无审批权限', readonlyTip],
     ]);
 
-    await page.goto(LIST_URL, { waitUntil: 'networkidle' });
+    await openAs(page, 'reviewer', '/commission/approvals');
     await page.waitForSelector('[data-role="approvals-table"]');
     await page.screenshot({ path: path.join(OUT_DIR, 'extra-approvals-list.png'), fullPage: true });
     shots.push('extra-approvals-list.png');

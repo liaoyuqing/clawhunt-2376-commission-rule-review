@@ -1,22 +1,24 @@
-$ node scripts/verify-shots.mjs
+$ npm run verify:shots
+
+> clawhunt-2376-commission-rule-review@1.0.0 verify:shots
+> node scripts/verify-shots.mjs
 
 [verify-shots] manifest: docs/checks/shots-manifest.json（15 条）
 [verify-shots] report:   docs/checks/capture-report.json（15 条）
-[verify-shots] OK      ac1-diff-added.png 9166 字节 sha256=28d32f6988d6… DOM 断言 4 条
-[verify-shots] OK      ac1-diff-modified.png 47165 字节 sha256=ffa54363955d… DOM 断言 9 条
-[verify-shots] OK      ac1-diff-overview.png 114460 字节 sha256=0bce12d493ac… DOM 断言 3 条
-[verify-shots] OK      ac1-diff-removed.png 9315 字节 sha256=5ab74b294231… DOM 断言 5 条
-[verify-shots] OK      ac1-diff-reordered.png 6407 字节 sha256=a9eb8254eaed… DOM 断言 5 条
-[verify-shots] OK      ac2-reject-empty-reason.png 83363 字节 sha256=849ecd035a18… DOM 断言 3 条
-[verify-shots] OK      ac2-reject-five-chars.png 83611 字节 sha256=244441565c2a… DOM 断言 3 条
-[verify-shots] OK      ac2-reject-four-chars.png 84247 字节 sha256=e22b9e815948… DOM 断言 3 条
-[verify-shots] OK      ac3-other-approver.png 114622 字节 sha256=067462b322bf… DOM 断言 5 条
-[verify-shots] OK      ac3-submitter-action-bar.png 4661 字节 sha256=116ef22cc491… DOM 断言 3 条
-[verify-shots] OK      ac3-submitter-sole-action.png 58976 字节 sha256=9c516133906c… DOM 断言 5 条
-[verify-shots] OK      ac3-submitter-view.png 117140 字节 sha256=355636f6b95a… DOM 断言 6 条
-[verify-shots] OK      extra-approvals-list.png 32709 字节 sha256=cf0de5545896… DOM 断言 3 条
-[verify-shots] OK      extra-readonly-view.png 85962 字节 sha256=10dd23c04d09… DOM 断言 2 条
-[verify-shots] OK      extra-reviewer-view.png 114622 字节 sha256=067462b322bf… DOM 断言 7 条
+[verify-shots] OK      ac1-diff-added.png 9172 字节 sha256=b06333c2a8af… DOM 断言 5 条
+[verify-shots] OK      ac1-diff-modified.png 47037 字节 sha256=5f38f9718da0… DOM 断言 10 条
+[verify-shots] OK      ac1-diff-overview.png 116637 字节 sha256=8753739c5d8c… DOM 断言 4 条
+[verify-shots] OK      ac1-diff-removed.png 9327 字节 sha256=df8f51312987… DOM 断言 6 条
+[verify-shots] OK      ac1-diff-reordered.png 6412 字节 sha256=33f1e3772f82… DOM 断言 6 条
+[verify-shots] OK      ac2-reject-empty-reason.png 73916 字节 sha256=4be4dc3159b4… DOM 断言 4 条
+[verify-shots] OK      ac2-reject-five-chars.png 83612 字节 sha256=e2a30cfeabee… DOM 断言 4 条
+[verify-shots] OK      ac2-reject-four-chars.png 84147 字节 sha256=dc578b078601… DOM 断言 4 条
+[verify-shots] OK      ac3-other-approver.png 116922 字节 sha256=6ff9d7715006… DOM 断言 6 条
+[verify-shots] OK      ac3-submitter-action-bar.png 4662 字节 sha256=7df5bb75839d… DOM 断言 4 条
+[verify-shots] OK      ac3-submitter-sole-action.png 58922 字节 sha256=ffc5b831628b… DOM 断言 6 条
+[verify-shots] OK      ac3-submitter-view.png 119373 字节 sha256=d7f158f7cf3a… DOM 断言 7 条
+[verify-shots] OK      extra-approvals-list.png 34664 字节 sha256=a23afb48e8b8… DOM 断言 4 条
+[verify-shots] OK      extra-readonly-view.png 82494 字节 sha256=b2e6bee4d574… DOM 断言 3 条
+[verify-shots] OK      extra-reviewer-view.png 116838 字节 sha256=f8e6cf0ebe46… DOM 断言 8 条
 15/15 evidence files verified（hash + DOM assertions）
-
 EXIT=0
